@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lab Virtual Fisika: Gaya & Hukum Newton</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  </head>
+  <body class="touchless-mode">
+    <!-- Fullscreen AR Canvas Area -->
+    <div class="ar-container">
+      <video id="input-video" class="ar-layer" autoplay playsinline></video>
+      <canvas id="output-canvas" class="ar-layer"></canvas>
+      <div id="matter-container" class="ar-layer"></div>
+      
+      <!-- Start Button (Only click required due to browser autoplay policy) -->
+      <div id="start-overlay" class="start-overlay">
+        <div class="start-card">
+          <i class="ph ph-hand-swipe-right"></i>
+          <h2>Lab Virtual Nirsentuh</h2>
+          <p>Aplikasi ini dikendalikan 100% menggunakan gestur tangan. <strong>Tidak memerlukan mouse.</strong></p>
+          <button id="btn-start-camera" class="btn-primary">Nyalakan Kamera</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Holographic Learning Module Panel (AR Overlay) -->
+    <div class="hologram-panel" id="hologram-panel">
+      <div class="hologram-header">
+        <span class="module-counter" id="module-counter">Modul 1/5</span>
+        <h1 id="module-title">Gaya Berat (w)</h1>
+      </div>
+      <div class="hologram-body">
+        <div class="formula-box">
+          <span class="formula-text" id="module-formula">w = m &sdot; g</span>
+        </div>
+        <p class="theory-text" id="module-theory">
+          Gaya tarik bumi yang bekerja pada suatu benda bermassa. Selalu berarah ke pusat bumi.
+        </p>
+      </div>
+      <div class="hologram-footer">
+        <div class="gesture-instruction">
+          <i class="ph ph-hand-pointing"></i> 
+          <span><strong>Acungkan 1, 2, 3, 4, atau 5 jari</strong> untuk memilih modul</span>
+        </div>
+        <div class="gesture-instruction">
+          <i class="ph ph-hand-pinch"></i> 
+          <span id="interaction-instruction"><strong>Pinch (Cubit) balok</strong> untuk memindahkan/menariknya.</span>
+        </div>
+        <div class="gesture-instruction">
+          <i class="ph ph-arrows-out-line-vertical"></i> 
+          <span id="param-instruction"><strong>Pinch ruang kosong &amp; geser ↑↓</strong> untuk ubah parameter.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real-Time Physics Telemetry Overlay (Right Side) -->
+    <div class="physics-telemetry-panel">
+      <div class="telemetry-header">
+        <i class="ph ph-chart-line-up"></i> Parameter Real-Time
+      </div>
+      <div class="telemetry-body" id="physics-data-container">
+        <!-- Physics data injected here by JS -->
+        <div class="phys-row"><span>Massa (m):</span> <strong>5 kg</strong></div>
+        <div class="phys-row"><span>Gravitasi (g):</span> <strong>9.8 m/s&sup2;</strong></div>
+        <div class="phys-row"><span>Gaya Berat (w):</span> <strong>49 N</strong></div>
+      </div>
+      
+      <!-- Status Camera & AI at the bottom of the telemetry -->
+      <div class="sys-status">
+        <div class="sys-item"><i class="ph ph-webcam"></i> <span id="cam-status">Offline</span></div>
+        <div class="sys-item"><i class="ph ph-hand"></i> <span id="gesture-intent">Mencari...</span></div>
+      </div>
+    </div>
+
+    <!-- Machine Learning (AI) Diagnostic Panel (Bottom Left) -->
+    <div class="ml-diagnostic-panel">
+      <div class="telemetry-header">
+        <i class="ph ph-cpu"></i> AI-Driven Engine (TensorFlow)
+      </div>
+      <div class="telemetry-body">
+        <div class="ml-row"><span>Neural Network:</span> <strong id="ml-status" style="color: #F59E0B">Menunggu Data...</strong></div>
+        <div class="ml-row"><span>Confidence Score:</span> <strong id="ml-confidence">0%</strong></div>
+        <div class="ml-row"><span>Inference Rate:</span> <strong id="ml-fps">0 FPS</strong></div>
+      </div>
+    </div>
+    <!-- Kesimpulan Praktikum (Bottom Right) -->
+    <div class="conclusion-panel hidden" id="conclusion-panel">
+      <div class="conclusion-header">
+        <i class="ph ph-notebook"></i> Kesimpulan Praktikum
+      </div>
+      <div class="conclusion-body" id="conclusion-text">
+        <p>Gaya berat (w) selalu bekerja pada benda bermassa dan berarah ke pusat bumi. Besarnya sebanding dengan massa benda: semakin besar massa, semakin besar gaya beratnya.</p>
+      </div>
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
