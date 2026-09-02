@@ -582,7 +582,7 @@ function detectFingerCount(count) {
     if (stableFingerCount === 0) {
       fingerCountFrames++;
       if (fingerCountFrames === STABLE_FRAMES_REQUIRED) {
-        initPhysics();
+        setupPhysicsModule();
         gestureIntent.textContent = '✓ Modul Di-reset';
         gestureIntent.style.color = '#10B981';
         fingerCountFrames = -30; // Pause a bit to prevent multiple resets
