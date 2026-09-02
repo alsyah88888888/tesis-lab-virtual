@@ -500,15 +500,35 @@ function onResults(results) {
       drawLandmarks(canvasCtx, landmarks, { color: '#FF0000', lineWidth: 1, radius: 4 });
     }
     
-    // Detect pinch FIRST to set isPinching flag
-    detectPinch(landmarks);
+    // Calculate finger count FIRST to prevent fist-pinch conflict
+    let count = 0;
+    if (landmarks[8].y < landmarks[6].y) count++; // Index
+    if (landmarks[12].y < landmarks[10].y) count++; // Middle
+    if (landmarks[16].y < landmarks[14].y) count++; // Ring
+    if (landmarks[20].y < landmarks[18].y) count++; // Pinky
     
-    // Only count fingers when NOT pinching
-    if (!isPinching) {
-      detectFingerCount(landmarks);
+    if (count === 4) {
+      const isThumbOut = Math.abs(landmarks[4].x - landmarks[17].x) > Math.abs(landmarks[3].x - landmarks[17].x) + 0.02;
+      if (isThumbOut) count = 5;
+    }
+
+    if (count === 0) {
+      // It is a fist. Do not treat as a pinch to avoid gesture conflict.
+      isPinching = false;
+      isDraggingBlock = false;
+      isAdjustingParam = false;
+      detectFingerCount(count);
     } else {
-      fingerCountFrames = 0;
-      stableFingerCount = 0;
+      // Detect pinch FIRST for interaction modes
+      detectPinch(landmarks);
+      
+      // Only count fingers for module switching when NOT pinching
+      if (!isPinching) {
+        detectFingerCount(count);
+      } else {
+        fingerCountFrames = 0;
+        stableFingerCount = 0;
+      }
     }
     
   } else {
@@ -527,25 +547,7 @@ function onResults(results) {
   canvasCtx.restore();
 }
 
-function detectFingerCount(landmarks) {
-  let count = 0;
-  
-  // Index finger (8 tip vs 6 PIP joint)
-  if (landmarks[8].y < landmarks[6].y) count++;
-  // Middle finger (12 tip vs 10 PIP)
-  if (landmarks[12].y < landmarks[10].y) count++;
-  // Ring finger (16 tip vs 14 PIP)
-  if (landmarks[16].y < landmarks[14].y) count++;
-  // Pinky finger (20 tip vs 18 PIP)
-  if (landmarks[20].y < landmarks[18].y) count++;
-  
-  // We use 1-4 fingers (no thumb) to select modules 1-4
-  // 4 fingers + thumb (open palm) = module 5
-  if (count === 4) {
-    // Check if thumb is also extended
-    const isThumbOut = Math.abs(landmarks[4].x - landmarks[17].x) > Math.abs(landmarks[3].x - landmarks[17].x) + 0.02;
-    if (isThumbOut) count = 5;
-  }
+function detectFingerCount(count) {
   
   // Display current detected count
   if (count >= 1 && count <= 5) {
