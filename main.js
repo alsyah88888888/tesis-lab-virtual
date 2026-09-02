@@ -100,6 +100,7 @@ const camStatus = document.getElementById('cam-status');
 const gestureIntent = document.getElementById('gesture-intent');
 const paramInstruct = document.getElementById('param-instruction');
 const physicsDataContainer = document.getElementById('physics-data-container');
+const resetBtn = document.getElementById('ar-reset-btn');
 
 // ML Diagnostic Elements
 const mlStatus = document.getElementById('ml-status');
@@ -592,6 +593,24 @@ function detectPinch(landmarks) {
     // Convert normalized coords to screen coords (mirrored)
     const pinchX = (1 - thumbTip.x) * window.innerWidth; 
     const pinchY = thumbTip.y * window.innerHeight;
+    
+    // Check if pinch is over reset button
+    if (resetBtn) {
+      const rect = resetBtn.getBoundingClientRect();
+      if (pinchX >= rect.left && pinchX <= rect.right && pinchY >= rect.top && pinchY <= rect.bottom) {
+        if (!isPinching) {
+          isPinching = true;
+          resetBtn.classList.add('active');
+          gestureIntent.textContent = 'Merestart Modul...';
+          gestureIntent.style.color = '#EF4444';
+          setTimeout(() => {
+            initPhysics();
+            if (resetBtn) resetBtn.classList.remove('active');
+          }, 300);
+        }
+        return; // Skip other pinch logic
+      }
+    }
 
     // First pinch frame: determine if dragging block or adjusting parameter
     if (!isDraggingBlock && !isAdjustingParam) {
@@ -673,6 +692,8 @@ function detectPinch(landmarks) {
     }
   } else {
     // Released pinch
+    if (resetBtn) resetBtn.classList.remove('active');
+    
     if (isPinching) {
       // If we were adjusting a parameter, show LOCKED feedback
       if (isAdjustingParam && paramAdjustFeedback) {
