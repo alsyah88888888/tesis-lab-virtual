@@ -181,6 +181,10 @@ let fpsArray = [];
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', async () => {
   btnStartCamera.addEventListener('click', initCamera);
+  participantInput?.addEventListener('input', () => {
+    participantId = (participantInput.value || 'Siswa-01').trim() || 'Siswa-01';
+    if (participantBadge) participantBadge.textContent = `Peserta: ${participantId}`;
+  });
   setupResearcherButtons();
   setupEvaluationModal();
   renderCurrentModule();
@@ -239,16 +243,21 @@ function setupResearcherButtons() {
     if (gestureML.userDataset.length === 0) {
       return alert('Belum ada sampel percobaan. Gunakan tombol + Tepat / + Tdk Tepat atau lakukan interaksi kamera terlebih dahulu.');
     }
-    if (mlStatus) {
-      mlStatus.textContent = 'Melatih Ulang TF.js...';
-      mlStatus.style.color = '#F59E0B';
-    }
-    const res = await gestureML.retrainFromUserDataset((ep, total, m) => {
-      if (mlStatus) mlStatus.textContent = `Epoch ${ep}/${total} (${m.accuracy}%)`;
-    });
-    if (res.ok && mlStatus) {
-      mlStatus.textContent = `TF.js Terlatih (${res.metrics.accuracy}%)`;
-      mlStatus.style.color = '#10B981';
+    btnRetrain.disabled = true;
+    try {
+      if (mlStatus) {
+        mlStatus.textContent = 'Melatih Ulang TF.js...';
+        mlStatus.style.color = '#F59E0B';
+      }
+      const res = await gestureML.retrainFromUserDataset((ep, total, m) => {
+        if (mlStatus) mlStatus.textContent = `Epoch ${ep}/${total} (${m.accuracy}%)`;
+      });
+      if (res.ok && mlStatus) {
+        mlStatus.textContent = `TF.js Terlatih (${res.metrics.accuracy}%)`;
+        mlStatus.style.color = '#10B981';
+      }
+    } finally {
+      btnRetrain.disabled = false;
     }
   });
 
@@ -434,6 +443,10 @@ function initPhysics() {
   window.addEventListener('resize', () => {
     simulationRender.canvas.width = window.innerWidth;
     simulationRender.canvas.height = window.innerHeight;
+    if (canvasElement) {
+      canvasElement.width = window.innerWidth;
+      canvasElement.height = window.innerHeight;
+    }
     setupPhysicsModule();
   });
 
@@ -674,7 +687,7 @@ function setupPhysicsModule() {
     moduleConstraint = Constraint.create({
       pointA: { x: anchorX, y: anchorY },
       bodyB: interactiveBlock,
-      stiffness: PHYS_K / 1000,
+      stiffness: Math.min(0.25, PHYS_K / 400),
       damping: 0.01,
       render: { type: 'spring', strokeStyle: '#F8FAFC', lineWidth: 3 }
     });
@@ -903,11 +916,25 @@ function detectPinch(landmarks) {
       lastDragX = pinchX;
       lastDragY = pinchY;
 
-      const targetY =
-        currentModuleIndex === 0
-          ? Math.min(pinchY, window.innerHeight - 140)
-          : pinchY;
-      Body.setPosition(interactiveBlock, { x: pinchX, y: targetY });
+      let targetX = Math.max(60, Math.min(window.innerWidth - 60, pinchX));
+      let targetY = Math.max(60, Math.min(window.innerHeight - 60, pinchY));
+
+      if (currentModuleIndex === 0) {
+        // Gaya Gesek: jaga balok tetap di atas permukaan lantai
+        targetY = Math.min(targetY, window.innerHeight - 140);
+      } else if (currentModuleIndex === 1 && moduleConstraint) {
+        // Gaya Tegangan Tali: jaga jarak bandul tetap sepanjang tali (ropeLength) agar tidak memantul liar
+        const anchorX = window.innerWidth / 2;
+        const anchorY = 60;
+        const ropeLength = moduleConstraint.length;
+        const dx = targetX - anchorX;
+        const dy = Math.max(20, targetY - anchorY);
+        const dist = Math.hypot(dx, dy) || 1;
+        targetX = anchorX + (dx / dist) * ropeLength;
+        targetY = anchorY + (dy / dist) * ropeLength;
+      }
+
+      Body.setPosition(interactiveBlock, { x: targetX, y: targetY });
       Body.setVelocity(interactiveBlock, { x: 0, y: 0 });
     } else if (isAdjustingParam) {
       const deltaY = lastPinchY - pinchY;
@@ -926,7 +953,7 @@ function detectPinch(landmarks) {
           gestureIntent.textContent = `Ubah Massa: ${PHYS_M.toFixed(1)} kg`;
         } else if (currentModuleIndex === 2) {
           PHYS_K = Math.max(5, Math.min(100, PHYS_K + step * 5));
-          if (moduleConstraint) moduleConstraint.stiffness = PHYS_K / 1000;
+          if (moduleConstraint) moduleConstraint.stiffness = Math.min(0.25, PHYS_K / 400);
           paramAdjustFeedback = `Konstanta k: ${PHYS_K.toFixed(1)} N/m`;
           gestureIntent.textContent = `Ubah k: ${PHYS_K.toFixed(1)} N/m`;
         }

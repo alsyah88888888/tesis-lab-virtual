@@ -68,8 +68,8 @@ body.touchless-mode {
   position: absolute;
   top: 20px;
   left: 20px;
-  width: 390px;
-  max-height: calc(100vh - 290px);
+  width: 360px;
+  max-height: calc(100vh - 300px);
   overflow-y: auto;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -219,7 +219,7 @@ body.touchless-mode {
   position: absolute;
   bottom: 20px;
   left: 20px;
-  width: 390px;
+  width: 360px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
@@ -326,10 +326,10 @@ body.touchless-mode {
 
 /* Interactive Mini Buttons inside Overlay Panels */
 .ml-actions {
-  padding: 10px 14px 14px;
+  padding: 10px 12px 12px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   border-top: 1px solid var(--glass-border);
   background: rgba(0, 0, 0, 0.25);
   pointer-events: auto;
@@ -339,8 +339,8 @@ body.touchless-mode {
 .btn-mini {
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 0.78rem;
+  padding: 5px 8px;
+  font-size: 0.75rem;
   font-weight: 600;
   font-family: inherit;
   color: #fff;
@@ -359,7 +359,9 @@ body.touchless-mode {
   position: absolute;
   bottom: 20px;
   right: 20px;
-  width: 380px;
+  width: 340px;
+  max-height: calc(100vh - 300px);
+  overflow-y: auto;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
