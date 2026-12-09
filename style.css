@@ -17,7 +17,7 @@ body.touchless-mode {
   overflow: hidden;
   width: 100vw;
   height: 100vh;
-  cursor: none; /* Emphasize touchless by hiding cursor */
+  cursor: default;
 }
 
 /* Fallback cursor on overlay before start */
@@ -66,37 +66,39 @@ body.touchless-mode {
 /* Holographic Learning Panel */
 .hologram-panel {
   position: absolute;
-  top: 40px;
-  left: 40px;
-  width: 420px;
+  top: 20px;
+  left: 20px;
+  width: 390px;
+  max-height: calc(100vh - 290px);
+  overflow-y: auto;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 24px;
-  padding: 30px;
+  border-radius: 20px;
+  padding: 20px 22px;
   z-index: 10;
   backdrop-filter: blur(15px);
   -webkit-backdrop-filter: blur(15px);
   box-shadow: 0 20px 40px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.05);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   pointer-events: none; /* So gestures pass through */
 }
 
 .hologram-header {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 .module-counter {
   color: var(--brand-accent);
-  font-size: 1rem;
+  font-size: 0.85rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 2px;
 }
 #module-title {
-  font-size: 2.2rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -104,52 +106,53 @@ body.touchless-mode {
 .formula-box {
   background: rgba(0,0,0,0.3);
   border: 1px solid rgba(255,255,255,0.1);
-  padding: 15px 20px;
-  border-radius: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
   display: inline-block;
-  margin-bottom: 15px;
+  margin-bottom: 10px;
 }
 .formula-text {
   font-family: 'Courier New', Courier, monospace;
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   color: #FBBF24; /* Amber color for formula */
   font-weight: 700;
 }
 .theory-text {
-  font-size: 1.1rem;
-  line-height: 1.6;
+  font-size: 0.95rem;
+  line-height: 1.5;
   color: var(--text-secondary);
 }
 
 .hologram-footer {
-  margin-top: 10px;
-  padding-top: 20px;
+  margin-top: 4px;
+  padding-top: 12px;
   border-top: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 .gesture-instruction {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 1rem;
+  gap: 10px;
+  font-size: 0.88rem;
   color: var(--text-primary);
 }
 .gesture-instruction i {
-  font-size: 1.8rem;
+  font-size: 1.35rem;
   color: var(--brand-primary);
   background: rgba(59, 130, 246, 0.2);
-  padding: 8px;
+  padding: 6px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* Real-Time Physics Telemetry Overlay */
 .physics-telemetry-panel {
   position: absolute;
-  top: 40px;
-  right: 40px;
-  width: 300px;
+  top: 20px;
+  right: 20px;
+  width: 310px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
@@ -214,9 +217,9 @@ body.touchless-mode {
 /* ML Diagnostic Panel */
 .ml-diagnostic-panel {
   position: absolute;
-  bottom: 40px;
-  left: 40px;
-  width: 320px;
+  bottom: 20px;
+  left: 20px;
+  width: 390px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 16px;
@@ -234,12 +237,15 @@ body.touchless-mode {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.95rem;
+  gap: 10px;
+  font-size: 0.88rem;
   color: var(--text-secondary);
 }
 .ml-row strong {
   color: #3B82F6;
   font-family: 'Courier New', Courier, monospace;
+  text-align: right;
+  font-size: 0.86rem;
 }
 
 /* Kesimpulan Praktikum Panel (Bottom Right) */
@@ -351,8 +357,8 @@ body.touchless-mode {
 /* Scaffolding Digital Panel (Bottom Right) */
 .scaffolding-panel {
   position: absolute;
-  bottom: 40px;
-  right: 40px;
+  bottom: 20px;
+  right: 20px;
   width: 380px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);

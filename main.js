@@ -109,6 +109,10 @@ let PHYS_K = 20.0; // konstanta pegas N/m
 // Pinch & Scaffolding State
 let isPinching = false;
 let lastPinchY = 0;
+let lastDragX = 0;
+let lastDragY = 0;
+let dragVelX = 0;
+let dragVelY = 0;
 let isDraggingBlock = false;
 let isAdjustingParam = false;
 let paramAdjustFeedback = '';
@@ -490,6 +494,8 @@ function drawVectors() {
     <div class="phys-row"><span>Gaya Berat (w):</span> <strong>${PHYS_W} N</strong></div>
   `;
 
+  const prevMisconception = activeMisconception;
+
   if (currentModuleIndex === 0) {
     // ======= MODUL 1: GAYA GESEK =======
     drawArrow(pos.x - 10, pos.y + 50, 0, 60, '#EF4444', 'w', `${PHYS_W} N`);
@@ -504,7 +510,9 @@ function drawVectors() {
       drawArrow(pos.x, pos.y + 50, direction * 85, 0, '#F59E0B', 'f_k', `${f_gesek} N`);
       activeMisconception = '';
     } else if (isDraggingBlock) {
-      activeMisconception = 'Koreksi Konsep: Geser balok secara mendatar lalu lepaskan di atas lantai untuk mengamati gaya gesek kinetis f_k.';
+      activeMisconception = 'Pemantik: Ayunkan/geser balok ke kiri atau kanan lalu lepaskan di atas lantai agar meluncur dan f_k muncul.';
+    } else {
+      activeMisconception = '';
     }
 
     htmlTelemetry += `
@@ -576,6 +584,10 @@ function drawVectors() {
       <div class="phys-row"><span>Validasi Hooke:</span> <strong>F berlawanan &Delta;x</strong></div>
     `;
     lastPhysicsSummary = `Pegas: k=${PHYS_K.toFixed(1)}, dx=${signedDx}m, F=${f_signed}N`;
+  }
+
+  if (activeMisconception !== prevMisconception) {
+    updateScaffoldingUI();
   }
 
   if (physicsDataContainer) {
@@ -868,6 +880,10 @@ function detectPinch(landmarks) {
         const by = interactiveBlock.position.y;
         if (Math.abs(pinchX - bx) < 150 && Math.abs(pinchY - by) < 150) {
           isDraggingBlock = true;
+          lastDragX = pinchX;
+          lastDragY = pinchY;
+          dragVelX = 0;
+          dragVelY = 0;
         } else {
           isAdjustingParam = true;
           lastPinchY = pinchY;
@@ -881,7 +897,17 @@ function detectPinch(landmarks) {
     if (isDraggingBlock && interactiveBlock) {
       gestureIntent.textContent = 'Menggeser Objek (Pinch)';
       gestureIntent.style.color = '#F59E0B';
-      Body.setPosition(interactiveBlock, { x: pinchX, y: pinchY });
+      // Hitung kecepatan dorong agar balok bisa meluncur saat dilepas (khususnya Gaya Gesek)
+      dragVelX = Math.max(-25, Math.min(25, (pinchX - lastDragX) * 0.45));
+      dragVelY = Math.max(-20, Math.min(20, (pinchY - lastDragY) * 0.45));
+      lastDragX = pinchX;
+      lastDragY = pinchY;
+
+      const targetY =
+        currentModuleIndex === 0
+          ? Math.min(pinchY, window.innerHeight - 140)
+          : pinchY;
+      Body.setPosition(interactiveBlock, { x: pinchX, y: targetY });
       Body.setVelocity(interactiveBlock, { x: 0, y: 0 });
     } else if (isAdjustingParam) {
       const deltaY = lastPinchY - pinchY;
@@ -950,10 +976,16 @@ function detectPinch(landmarks) {
         gestureIntent.style.color = '#10B981';
       }
 
+      if (isDraggingBlock && interactiveBlock && currentModuleIndex === 0) {
+        // Berikan momentum horizontal saat balok dilepas di Modul Gaya Gesek
+        Body.setVelocity(interactiveBlock, { x: dragVelX, y: Math.max(0, dragVelY * 0.2) });
+      }
       isPinching = false;
       isDraggingBlock = false;
       isAdjustingParam = false;
       paramAdjustFeedback = '';
+      dragVelX = 0;
+      dragVelY = 0;
     } else {
       gestureIntent.textContent = 'Tangan Terbuka';
       gestureIntent.style.color = '#10B981';
