@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           
       - name: Install dependencies
@@ -39,11 +39,16 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v4
         
+      # Nama artifact unik per percobaan, supaya "Re-run jobs" tidak bentrok
+      # dengan artifact dari percobaan sebelumnya (error "Multiple artifacts").
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: './dist'
+          name: github-pages-${{ github.run_attempt }}
           
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
