@@ -940,8 +940,10 @@ function onResults(results) {
       isDraggingBlock = false;
       isAdjustingParam = false;
       fingerCountFrames = 0;
-      gestureIntent.textContent = `Gestur Ditolak (${latestMLResult.confidence}% < 75%)`;
-      gestureIntent.style.color = '#F59E0B';
+      gestureIntent.textContent = latestMLResult.rejectedByThreshold
+        ? `Gestur Ragu (${latestMLResult.probTepatPct}% < 75%)`
+        : `Gestur Tidak Tepat (${latestMLResult.confidence}%)`;
+      gestureIntent.style.color = latestMLResult.rejectedByThreshold ? '#F59E0B' : '#EF4444';
     } else if (count === 0) {
       isPinching = false;
       isDraggingBlock = false;

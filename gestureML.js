@@ -104,22 +104,42 @@ function buildSyntheticLandmarks(fingerStates, isPinch = false, noise = 0.02) {
   return lm;
 }
 
+function rotateLandmarks(lm, angleRad, mirrorX = false) {
+  const cx = lm[0].x;
+  const cy = lm[0].y;
+  const cos = Math.cos(angleRad);
+  const sin = Math.sin(angleRad);
+  return lm.map((p) => {
+    const dx = (mirrorX ? -1 : 1) * (p.x - cx);
+    const dy = p.y - cy;
+    return {
+      x: cx + dx * cos - dy * sin,
+      y: cy + dx * sin + dy * cos,
+      z: p.z || 0
+    };
+  });
+}
+
 export function generateBaselineDataset() {
   const samples = [];
 
-  // Kelas 1: "tepat" (gestur kendali valid: 1, 2, 3 jari, kepal, pinch, tangan terbuka)
+  // Kelas 1: "tepat" (gestur kendali valid: 1, 2, 3 jari, kepal, pinch jari tertutup/terbuka, tangan terbuka)
   const validPoses = [
     { states: [0, 1, 0, 0, 0], pinch: false, tag: '1_jari' },
     { states: [0, 1, 1, 0, 0], pinch: false, tag: '2_jari' },
     { states: [0, 1, 1, 1, 0], pinch: false, tag: '3_jari' },
     { states: [0, 0, 0, 0, 0], pinch: false, tag: 'kepal_reset' },
     { states: [1, 1, 1, 1, 1], pinch: false, tag: 'tangan_terbuka' },
-    { states: [1, 1, 0, 0, 0], pinch: true, tag: 'pinch' }
+    { states: [1, 1, 0, 0, 0], pinch: true, tag: 'pinch_tutup' },
+    { states: [1, 1, 1, 1, 1], pinch: true, tag: 'pinch_ok' } // Pinch dengan 3 jari lain terbuka (👌)
   ];
 
   for (const pose of validPoses) {
-    for (let i = 0; i < 20; i++) {
-      const lm = buildSyntheticLandmarks(pose.states, pose.pinch, 0.015);
+    for (let i = 0; i < 24; i++) {
+      const base = buildSyntheticLandmarks(pose.states, pose.pinch, 0.015);
+      const angle = (Math.random() - 0.5) * 0.7; // rotasi ±20 derajat
+      const mirror = i % 2 === 1; // variasi tangan kiri & kanan
+      const lm = rotateLandmarks(base, angle, mirror);
       samples.push({
         features: extractLandmarkFeatures(lm),
         label: 1,
@@ -296,6 +316,7 @@ export class GestureMLClassifier {
     return {
       label: meetsThreshold ? 'tepat' : 'tidak_tepat',
       confidence: Math.round((meetsThreshold ? probTepat : Math.max(probTidakTepat, probTepat)) * 100),
+      probTepatPct: Math.round(probTepat * 100),
       probTepat,
       latencyMs,
       rejectedByThreshold,
