@@ -615,3 +615,5 @@ body.touchless-mode {
   color: #10B981;
   font-weight: 600;
 }
+.obs-invalid td { color: #F87171; opacity: 0.8; }
+.obs-table td:first-child, .obs-table th:first-child { width: 18px; }

@@ -358,16 +358,25 @@ export class GestureMLClassifier {
   }
 
   exportObservationsCSV() {
-    const header = ['timestamp', 'participantId', 'moduleName', 'elapsedSec', 'paramText', 'measuredText', 'limitStatus'].join(',');
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'timestamp', 'participantId', 'moduleName', 'elapsedSec', 'trialNo',
+      'input', 'terukur', 'teori', 'selisihPersen', 'status', 'catatan', 'dataJSON'
+    ].join(',');
     const rows = this.liveObservations.map((o) =>
       [
         o.timestamp,
-        `"${o.participantId || '-'}"`,
-        `"${o.moduleName || '-'}"`,
+        q(o.participantId || '-'),
+        q(o.moduleName || '-'),
         o.elapsedSec ?? 0,
-        `"${(o.paramText || '').replace(/"/g, '""')}"`,
-        `"${(o.measuredText || '').replace(/"/g, '""')}"`,
-        `"${(o.limitStatus || '').replace(/"/g, '""')}"`
+        o.trialNo ?? '',
+        q(o.paramText),
+        q(o.measuredText),
+        q(o.theoryText),
+        o.errorPct ?? '',
+        q(o.limitStatus),
+        q(o.note),
+        q(JSON.stringify(o.data || {}))
       ].join(',')
     );
     return [header, ...rows].join('\n');

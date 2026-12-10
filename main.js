@@ -1,11 +1,9 @@
 import './style.css';
-import Matter from 'matter-js';
+import { LabSimulation, G } from './labPhysics.js';
 import { GestureMLClassifier } from './gestureML.js';
 
 const Hands = window.Hands;
 const Camera = window.Camera;
-const drawConnectors = window.drawConnectors;
-const drawLandmarks = window.drawLandmarks;
 const HAND_CONNECTIONS = window.HAND_CONNECTIONS;
 
 // --- Data Struktur 3 Modul Pembelajaran Inti ---
@@ -19,24 +17,36 @@ const learningModules = [
     scaffolding: {
       stage1: 'Tahap 1 (Bantuan Penuh): Cubit (pinch) balok lalu geser mendatar di atas lantai. Perhatikan panah oranye f_k muncul berlawanan arah gerak.',
       stage2: 'Tahap 2 (Pemantik): Coba ubah koefisien gesek (μ) dengan pinch di ruang kosong & geser ↑↓. Apa pengaruh μ terhadap besar f_k?',
-      stage3: 'Tahap 3 (Mandiri): Eksplorasi hubungan antara massa, gaya normal (N), dan gaya gesek hingga balok berhenti.'
+      stage3: 'Tahap 3 (Mandiri): Luncurkan lagi dengan kecepatan yang mirip setelah μ diubah. Bandingkan jarak berhenti (d) di tabel. Mana yang lebih jauh?'
     },
-    getConclusion: () =>
-      `<p><strong>Kesimpulan:</strong> Gaya gesek kinetis (f<sub>k</sub>) muncul saat benda bergerak di permukaan kasar dan arahnya <strong>selalu berlawanan</strong> dengan arah gerak. Besarnya <strong>f<sub>k</sub> = μ &times; N</strong>. Dengan μ = ${PHYS_MU.toFixed(2)} dan N = ${PHYS_W.toFixed(1)} N, diperoleh f<sub>k</sub> = <strong>${(PHYS_MU * PHYS_W).toFixed(1)} N</strong>.</p>`
+    getConclusion: () => {
+      const { mu, m } = labSim.params;
+      const last = lastTrialOf(0);
+      const fromData = last
+        ? ` Pada percobaanmu ke-${last.no}, balok dilempar dengan v₀ = ${last.data.v0.toFixed(2)} m/s dan berhenti setelah <strong>${last.data.d.toFixed(2)} m</strong> (rumus d = v₀²/(2μg) memberi ${last.data.dTeori.toFixed(2)} m).`
+        : '';
+      return `<p><strong>Kesimpulan:</strong> Gaya gesek kinetis (f<sub>k</sub>) hanya muncul saat balok bergerak dan arahnya <strong>selalu berlawanan</strong> dengan arah gerak. Besarnya <strong>f<sub>k</sub> = μ &times; N</strong> = ${mu.toFixed(2)} &times; ${(m * G).toFixed(1)} N = <strong>${(mu * m * G).toFixed(1)} N</strong>.${fromData}</p>`;
+    }
   },
   {
     id: 'tegangan_tali',
     title: 'Gaya Tegangan Tali (T)',
-    formula: 'T = w / cos(θ)',
-    theory: 'Gaya tarik yang bekerja sepanjang tali tegang untuk menahan atau mengayunkan benda.',
-    instruction: 'untuk menarik bandul ke samping. Lepaskan untuk melihat ayunan dan tegangan tali.',
+    formula: 'T = m⋅g⋅cosθ + m⋅v²/L',
+    theory: 'Gaya tarik sepanjang tali. Saat berayun, tali menahan berat sekaligus "membelokkan" bandul.',
+    instruction: 'untuk menarik bandul ke samping. Lepaskan dan perhatikan T saat bandul lewat titik terendah.',
     scaffolding: {
-      stage1: 'Tahap 1 (Bantuan Penuh): Cubit (pinch) bandul oranye, tarik ke kiri atau kanan membentuk sudut θ, lalu lepaskan.',
-      stage2: 'Tahap 2 (Pemantik): Bandingkan nilai Tegangan Tali (T) saat sudut θ kecil vs besar. Mengapa T bertambah saat sudut membesar?',
-      stage3: 'Tahap 3 (Mandiri): Ubah massa (m) di ruang kosong dan amati kesesuaian T terhadap gaya berat w.'
+      stage1: 'Tahap 1 (Bantuan Penuh): Cubit bandul oranye, tarik ke samping (θ ≥ 15°), lalu lepaskan. Tunggu satu ayunan penuh.',
+      stage2: 'Tahap 2 (Pemantik): Perhatikan panah biru T. Di titik terendah T lebih besar dari w, di titik terjauh lebih kecil. Kenapa?',
+      stage3: 'Tahap 3 (Mandiri): Ubah massa (m), lalu ayunkan dari sudut yang sama. Apakah periodenya berubah? Bagaimana dengan T maks?'
     },
-    getConclusion: () =>
-      `<p><strong>Kesimpulan:</strong> Tegangan tali (T) bekerja sepanjang arah tali menjauhi benda. Saat bandul diam vertikal (θ = 0&deg;), <strong>T = w = ${PHYS_W.toFixed(1)} N</strong>. Saat berayun pada sudut θ, besarnya <strong>T = w / cos(θ)</strong> sehingga makin besar sudut, makin besar tegangan talinya.</p>`
+    getConclusion: () => {
+      const { m } = labSim.params;
+      const last = lastTrialOf(1);
+      const fromData = last
+        ? ` Pada percobaanmu ke-${last.no} (θ₀ = ${last.data.theta0Deg.toFixed(0)}°), T maksimum terukur <strong>${last.data.tMaxUkur.toFixed(1)} N</strong>, lebih besar dari w = ${last.data.w.toFixed(1)} N. Periodenya ${last.data.periodUkur.toFixed(2)} s dan tidak bergantung pada massa.`
+        : '';
+      return `<p><strong>Kesimpulan:</strong> Saat bandul berayun, <strong>T = m·g·cosθ + m·v²/L</strong>. Di titik terjauh (v = 0), T = m·g·cosθ <strong>lebih kecil</strong> dari w. Di titik terendah, v paling besar sehingga T <strong>paling besar</strong>: T<sub>maks</sub> = m·g(3 − 2cosθ₀). Dengan m = ${m.toFixed(1)} kg, berat w = ${(m * G).toFixed(1)} N.${fromData}</p>`;
+    }
   },
   {
     id: 'pegas',
@@ -47,10 +57,16 @@ const learningModules = [
     scaffolding: {
       stage1: 'Tahap 1 (Bantuan Penuh): Cubit (pinch) balok hijau dan tarik menjauhi titik pusat. Perhatikan tanda negatif pada F = −k·Δx.',
       stage2: 'Tahap 2 (Pemantik): Mengapa arah panah F selalu menunjuk kembali ke titik tengah meskipun balok ditarik ke kanan atau kiri?',
-      stage3: 'Tahap 3 (Mandiri): Ubah konstanta pegas (k) di ruang kosong dan validasi nilai F terhadap simpangan Δx.'
+      stage3: 'Tahap 3 (Mandiri): Ubah konstanta pegas (k), lalu tarik dan lepas dari simpangan yang sama. Bandingkan periode getarannya di tabel.'
     },
-    getConclusion: () =>
-      `<p><strong>Kesimpulan:</strong> Gaya pegas (F) adalah gaya pemulih yang <strong>selalu berlawanan arah</strong> dengan simpangan (Δx) menurut Hukum Hooke: <strong>F = −k &times; Δx</strong>. Dengan konstanta k = ${PHYS_K.toFixed(1)} N/m, semakin besar simpangan, semakin besar gaya pemulihnya.</p>`
+    getConclusion: () => {
+      const { k } = labSim.params;
+      const last = lastTrialOf(2);
+      const fromData = last
+        ? ` Pada percobaanmu ke-${last.no} (k = ${last.data.k.toFixed(0)} N/m, Δx = ${Math.abs(last.data.x0).toFixed(2)} m), gaya pemulih maksimumnya ${last.data.fMax.toFixed(1)} N dan periode getarannya <strong>${last.data.periodUkur.toFixed(2)} s</strong>.`
+        : '';
+      return `<p><strong>Kesimpulan:</strong> Gaya pegas adalah gaya pemulih yang <strong>selalu berlawanan arah</strong> dengan simpangan (Δx): <strong>F = −k &times; Δx</strong>. Dengan k = ${k.toFixed(1)} N/m, makin jauh pegas ditarik, makin besar gaya yang menariknya kembali. Makin besar k, makin cepat getarannya.${fromData}</p>`;
+    }
   }
 ];
 
@@ -64,9 +80,13 @@ const evaluationQuestions = [
   },
   {
     id: 'q2',
-    text: '2. Pada bandul yang ditarik hingga membentuk sudut θ terhadap garis vertikal, bagaimana nilai tegangan tali (T) dibanding gaya berat (w)?',
-    options: ['T lebih kecil dari w', 'T selalu sama dengan nol', 'T lebih besar dari w karena T = w / cos(θ)'],
-    answer: 2
+    text: '2. Sebuah bandul berayun bebas. Di posisi mana tegangan tali (T) paling besar?',
+    options: [
+      'Di titik terjauh, saat bandul sesaat berhenti',
+      'Di titik terendah, saat kecepatan bandul paling besar',
+      'Sama besar di semua posisi'
+    ],
+    answer: 1
   },
   {
     id: 'q3',
@@ -82,11 +102,8 @@ const evaluationQuestions = [
 
 // --- State Variables ---
 let currentModuleIndex = 0;
-let simulationEngine = null;
-let simulationRender = null;
-let simulationRunner = null;
-let interactiveBlock = null;
-let moduleConstraint = null;
+let labSim = null; // simulasi fisika (labPhysics.js)
+const trialsByModule = { 0: [], 1: [], 2: [] };
 
 let camera = null;
 let hands = null;
@@ -99,46 +116,39 @@ const STABLE_FRAMES_REQUIRED = 40;
 let latestLandmarks = null;
 let latestMLResult = { label: 'tidak_tepat', confidence: 0, latencyMs: 0 };
 
-// Physics Constants
-let PHYS_M = 5.0; // kg
-const PHYS_G = 9.8; // m/s^2
-let PHYS_W = parseFloat((PHYS_M * PHYS_G).toFixed(1));
-let PHYS_MU = 0.3; // koefisien gesek
-let PHYS_K = 20.0; // konstanta pegas N/m
+// Deteksi cubitan: jarak ibu jari–telunjuk dibagi ukuran tangan,
+// dengan histeresis supaya cubitan tidak "lepas sendiri" karena getaran.
+const PINCH_ON_RATIO = 0.33;
+const PINCH_OFF_RATIO = 0.5;
+const OPEN_HAND_RATIO = 0.7; // jari baru dihitung bila tangan jelas terbuka
+const PINCH_SMOOTHING = 0.55;
 
 // Pinch & Scaffolding State
 let isPinching = false;
+let smoothPinch = null;
 let lastPinchY = 0;
-let lastDragX = 0;
-let lastDragY = 0;
-let dragVelX = 0;
-let dragVelY = 0;
 let isDraggingBlock = false;
 let isAdjustingParam = false;
 let paramAdjustFeedback = '';
 
-let interactionFrames = 0;
 let scaffoldingStage = 1; // 1: Bantuan Penuh, 2: Pemantik, 3: Mandiri + Kesimpulan
 let activeMisconception = '';
 let lastLogTime = 0;
-let lastObsTime = 0;
 let experimentStartTime = Date.now();
 let lastAvgFps = 0;
 let lastPhysicsSummary = '';
 
-// Batasan & Target Pencapaian Nyata per Modul (untuk naik tahap Scaffolding)
-const PHYSICS_LIMITS = {
-  MIN_SLIDE_SPEED: 0.5,   // m/s agar f_k teramati
-  MAX_PENDULUM_DEG: 60,   // derajat batas sudut aman tali
-  TARGET_PENDULUM_DEG: 15,
-  MAX_SPRING_DX: 2.0,     // meter batas elastisitas pegas (200 px)
-  TARGET_SPRING_DX: 0.5
+// Target percobaan nyata per modul (untuk naik tahap Scaffolding)
+const GOAL_LIMITS = {
+  MIN_LAUNCH_SPEED: 0.5, // m/s
+  MIN_PENDULUM_DEG: 15,
+  MIN_SPRING_DX: 0.3 // m
 };
 
 let moduleGoals = {
-  0: { actionDone: false, paramChanged: false, actionText: 'Luncurkan balok (v > 0.5 m/s)', paramText: 'Ubah koef. gesek (μ)' },
-  1: { actionDone: false, paramChanged: false, actionText: 'Ayunkan bandul (θ ≥ 15°)', paramText: 'Ubah massa (m)' },
-  2: { actionDone: false, paramChanged: false, actionText: 'Regangkan pegas (|Δx| ≥ 0.5 m)', paramText: 'Ubah konstanta (k)' }
+  0: { actionDone: false, paramChanged: false, actionText: 'Luncurkan balok sampai berhenti (v₀ ≥ 0.5 m/s)', paramText: 'Ubah koef. gesek (μ)' },
+  1: { actionDone: false, paramChanged: false, actionText: 'Ayunkan bandul (θ ≥ 15°) satu ayunan penuh', paramText: 'Ubah massa (m)' },
+  2: { actionDone: false, paramChanged: false, actionText: 'Tarik pegas (|Δx| ≥ 0.3 m) lalu lepas', paramText: 'Ubah konstanta (k)' }
 };
 
 // Evaluation State (Individu)
@@ -168,6 +178,7 @@ const camStatus = document.getElementById('cam-status');
 const gestureIntent = document.getElementById('gesture-intent');
 const physicsDataContainer = document.getElementById('physics-data-container');
 const liveObsBody = document.getElementById('live-obs-body');
+const obsHead = document.getElementById('live-obs-head');
 
 // ML & Dataset Elements
 const mlStatus = document.getElementById('ml-status');
@@ -206,8 +217,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   setupResearcherButtons();
   setupEvaluationModal();
+  initLab();
   renderCurrentModule();
-  setTimeout(initPhysics, 100);
 
   // Inisialisasi & latih model awal TensorFlow.js di browser
   try {
@@ -400,10 +411,11 @@ function renderCurrentModule() {
   }
 
   // Reset scaffolding progression & target percobaan saat ganti modul
-  interactionFrames = 0;
   scaffoldingStage = 1;
   activeMisconception = '';
   experimentStartTime = Date.now();
+  if (labSim && labSim.moduleIndex !== currentModuleIndex) labSim.setModule(currentModuleIndex);
+  renderObsTable();
   if (moduleGoals[currentModuleIndex]) {
     moduleGoals[currentModuleIndex].actionDone = false;
     moduleGoals[currentModuleIndex].paramChanged = false;
@@ -421,29 +433,66 @@ function evaluateGoalStage() {
   }
 }
 
-function recordRealTimeObservation(paramText, measuredText, limitStatus) {
-  const now = Date.now();
-  if (now - lastObsTime < 500) return;
-  lastObsTime = now;
+const OBS_HEADERS = {
+  0: ['#', 'μ ; v₀', 'd ukur', 'd teori', 'Selisih'],
+  1: ['#', 'θ₀ ; m', 'T maks ukur', 'T maks teori', 'Selisih'],
+  2: ['#', 'k ; Δx', 'Periode ukur', 'Periode teori', 'Selisih']
+};
 
-  const elapsedSec = Number(((now - experimentStartTime) / 1000).toFixed(1));
+function lastTrialOf(moduleIndex) {
+  const list = trialsByModule[moduleIndex].filter((t) => t.valid);
+  return list[list.length - 1] || null;
+}
+
+function renderObsTable() {
+  if (obsHead) {
+    obsHead.innerHTML = `<tr>${OBS_HEADERS[currentModuleIndex].map((h) => `<th>${h}</th>`).join('')}</tr>`;
+  }
+  if (!liveObsBody) return;
+  const recent = trialsByModule[currentModuleIndex].slice(-5).reverse();
+  if (recent.length === 0) {
+    liveObsBody.innerHTML = '<tr><td colspan="5" class="obs-empty">Belum ada percobaan. Cubit benda, lalu lepaskan.</td></tr>';
+    return;
+  }
+  liveObsBody.innerHTML = recent
+    .map((r) => {
+      const err = r.errorPct == null ? r.status : `${r.errorPct.toFixed(1)}%`;
+      const title = [r.status, r.note].filter(Boolean).join(' · ');
+      return `<tr title="${title}" class="${r.valid ? '' : 'obs-invalid'}"><td>${r.no}</td><td>${r.paramText}</td><td>${r.measuredText}</td><td>${r.theoryText}</td><td>${err}</td></tr>`;
+    })
+    .join('');
+}
+
+function onTrialComplete(trial) {
+  trialsByModule[trial.module].push(trial);
+  const elapsedSec = Number(((Date.now() - experimentStartTime) / 1000).toFixed(1));
   gestureML.addLiveObservation({
     participantId,
-    moduleName: learningModules[currentModuleIndex].title,
+    moduleName: learningModules[trial.module].title,
     elapsedSec,
-    paramText,
-    measuredText,
-    limitStatus
+    trialNo: trial.no,
+    paramText: trial.paramText,
+    measuredText: trial.measuredText,
+    theoryText: trial.theoryText,
+    errorPct: trial.errorPct == null ? '' : Number(trial.errorPct.toFixed(2)),
+    limitStatus: trial.status,
+    note: trial.note,
+    data: trial.data
   });
 
-  if (liveObsBody) {
-    const recent = gestureML.liveObservations.slice(-5).reverse();
-    liveObsBody.innerHTML = recent
-      .map(
-        (r) =>
-          `<tr><td>${r.elapsedSec}s</td><td>${r.paramText}</td><td>${r.measuredText}</td><td>${r.limitStatus}</td></tr>`
-      )
-      .join('');
+  const goal = moduleGoals[trial.module];
+  if (trial.valid && goal && !goal.actionDone) {
+    const d = trial.data;
+    const ok =
+      (trial.module === 0 && d.v0 >= GOAL_LIMITS.MIN_LAUNCH_SPEED) ||
+      (trial.module === 1 && d.theta0Deg >= GOAL_LIMITS.MIN_PENDULUM_DEG) ||
+      (trial.module === 2 && Math.abs(d.x0) >= GOAL_LIMITS.MIN_SPRING_DX);
+    if (ok) goal.actionDone = true;
+  }
+  if (trial.module === currentModuleIndex) {
+    renderObsTable();
+    evaluateGoalStage();
+    updateScaffoldingUI();
   }
 }
 
@@ -489,357 +538,42 @@ function updateScaffoldingUI() {
   }
 }
 
-// --- Physics Simulation (Matter.js) ---
-const { Engine, Render, Runner, Bodies, Composite, Constraint, Events, Body } = Matter;
-
-function initPhysics() {
-  simulationEngine = Engine.create();
-
-  simulationRender = Render.create({
-    element: matterContainer,
-    engine: simulationEngine,
-    options: {
-      width: window.innerWidth,
-      height: window.innerHeight,
-      wireframes: false,
-      background: 'transparent',
-      pixelRatio: window.devicePixelRatio
-    }
-  });
-
-  Render.run(simulationRender);
-  simulationRunner = Runner.create();
-  Runner.run(simulationRunner, simulationEngine);
+// --- Simulasi Fisika (labPhysics.js, satuan SI) ---
+function initLab() {
+  labSim = new LabSimulation(matterContainer, { onTrial: onTrialComplete });
+  labSim.setModule(currentModuleIndex);
 
   window.addEventListener('resize', () => {
-    simulationRender.canvas.width = window.innerWidth;
-    simulationRender.canvas.height = window.innerHeight;
+    labSim.resize();
     if (canvasElement) {
       canvasElement.width = window.innerWidth;
       canvasElement.height = window.innerHeight;
     }
-    setupPhysicsModule();
   });
 
-  Events.on(simulationRender, 'afterRender', drawVectors);
-  setupPhysicsModule();
+  // Perbarui panel data ±10x per detik (cukup halus, tidak membebani DOM)
+  setInterval(updateTelemetry, 100);
 }
 
-function drawVectors() {
-  const ctx = simulationRender.context;
-  if (!interactiveBlock) return;
-
-  const pos = interactiveBlock.position;
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-
-  PHYS_W = parseFloat((PHYS_M * PHYS_G).toFixed(1));
-
-  const drawArrow = (x, y, dx, dy, color, label, valueText) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + dx, y + dy);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    const angle = Math.atan2(dy, dx);
-    ctx.beginPath();
-    ctx.moveTo(x + dx, y + dy);
-    ctx.lineTo(x + dx - 14 * Math.cos(angle - Math.PI / 6), y + dy - 14 * Math.sin(angle - Math.PI / 6));
-    ctx.lineTo(x + dx - 14 * Math.cos(angle + Math.PI / 6), y + dy - 14 * Math.sin(angle + Math.PI / 6));
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-
-    const text = `${label} = ${valueText}`;
-    ctx.font = 'bold 14px Courier New';
-    const textWidth = ctx.measureText(text).width;
-    ctx.fillStyle = 'rgba(0,0,0,0.75)';
-    ctx.fillRect(x + dx + 6, y + dy - 8, textWidth + 10, 22);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x + dx + 10, y + dy + 8);
-    ctx.restore();
-  };
-
-  // Info massa di tengah balok
-  ctx.save();
-  ctx.font = 'bold 13px Outfit';
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(pos.x - 38, pos.y - 12, 76, 24);
-  ctx.fillStyle = '#FFF';
-  ctx.textAlign = 'center';
-  ctx.fillText(`m = ${PHYS_M.toFixed(1)} kg`, pos.x, pos.y + 5);
-  ctx.restore();
-
-  let htmlTelemetry = `
-    <div class="phys-row"><span>Massa (m):</span> <strong>${PHYS_M.toFixed(1)} kg</strong></div>
-    <div class="phys-row"><span>Gaya Berat (w):</span> <strong>${PHYS_W} N</strong></div>
-  `;
-
-  const prevMisconception = activeMisconception;
-
-  if (currentModuleIndex === 0) {
-    // ======= MODUL 1: GAYA GESEK =======
-    // Gambar skala penggaris lantai (100px = 1m) & info batas gesek statis maks
-    ctx.save();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
-    ctx.font = '11px Courier New';
-    const floorTop = h - 90;
-    for (let x = 100; x < w - 80; x += 100) {
-      ctx.beginPath();
-      ctx.moveTo(x, floorTop);
-      ctx.lineTo(x, floorTop + 10);
-      ctx.stroke();
-      ctx.fillText(`${Math.round(x / 100)}m`, x - 8, floorTop + 22);
-    }
-    ctx.restore();
-
-    drawArrow(pos.x - 10, pos.y + 50, 0, 60, '#EF4444', 'w', `${PHYS_W} N`);
-    drawArrow(pos.x + 10, pos.y - 50, 0, -60, '#10B981', 'N', `${PHYS_W} N`);
-
-    const vx = interactiveBlock.velocity.x;
-    const isMoving = Math.abs(vx) > 0.3;
-    const f_gesek = isMoving ? parseFloat((PHYS_MU * PHYS_W).toFixed(1)) : 0;
-
-    if (isMoving) {
-      const direction = vx > 0 ? -1 : 1;
-      drawArrow(pos.x, pos.y + 50, direction * 85, 0, '#F59E0B', 'f_k', `${f_gesek} N`);
-      activeMisconception = '';
-      if (Math.abs(vx) >= PHYSICS_LIMITS.MIN_SLIDE_SPEED && !moduleGoals[0].actionDone) {
-        moduleGoals[0].actionDone = true;
-        evaluateGoalStage();
-        updateScaffoldingUI();
-      }
-      recordRealTimeObservation(`μ=${PHYS_MU.toFixed(2)}`, `fk=${f_gesek}N`, 'Bergerak');
-    } else if (isDraggingBlock) {
-      activeMisconception = 'Pemantik: Ayunkan/geser balok ke kiri atau kanan lalu lepaskan di atas lantai agar meluncur (v > 0.5 m/s).';
-    } else {
-      activeMisconception = '';
-    }
-
-    htmlTelemetry += `
-      <div class="phys-row"><span>Koef. Gesek (&mu;):</span> <strong>${PHYS_MU.toFixed(2)} (0.05–1.0)</strong></div>
-      <div class="phys-row"><span>Gaya Gesek (f<sub>k</sub>):</span> <strong>${f_gesek} N</strong></div>
-      <div class="phys-row"><span>Validasi Rumus:</span> <strong>${isMoving ? 'f_k = μ·N (Aktif)' : 'v = 0 (Diam)'}</strong></div>
-    `;
-    lastPhysicsSummary = `Gesek: m=${PHYS_M.toFixed(1)}kg, mu=${PHYS_MU.toFixed(2)}, fk=${f_gesek}N`;
-  } else if (currentModuleIndex === 1) {
-    // ======= MODUL 2: TEGANGAN TALI =======
-    const anchorX = w / 2;
-    const anchorY = 60;
-    const ropeX = anchorX - pos.x;
-    const ropeY = anchorY - pos.y;
-    const ropeLen = Math.hypot(ropeX, ropeY);
-
-    // Gambar busur batas sudut aman θ_max = 60°
-    ctx.save();
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
-    ctx.setLineDash([6, 6]);
-    const arcR = Math.min(h * 0.4, 300);
-    const maxRad = (PHYSICS_LIMITS.MAX_PENDULUM_DEG * Math.PI) / 180;
-    ctx.beginPath();
-    ctx.moveTo(anchorX, anchorY);
-    ctx.lineTo(anchorX - Math.sin(maxRad) * arcR, anchorY + Math.cos(maxRad) * arcR);
-    ctx.moveTo(anchorX, anchorY);
-    ctx.lineTo(anchorX + Math.sin(maxRad) * arcR, anchorY + Math.cos(maxRad) * arcR);
-    ctx.stroke();
-    ctx.restore();
-
-    drawArrow(pos.x, pos.y + 30, 0, 75, '#EF4444', 'w', `${PHYS_W} N`);
-
-    if (ropeLen > 1) {
-      const normX = (ropeX / ropeLen) * 80;
-      const normY = (ropeY / ropeLen) * 80;
-      const cosTheta = Math.max(Math.abs(ropeY) / ropeLen, 0.05);
-      const t_val = Math.min(parseFloat((PHYS_W / cosTheta).toFixed(1)), 999);
-      const theta_deg = parseFloat(((Math.acos(Math.min(cosTheta, 1)) * 180) / Math.PI).toFixed(1));
-
-      drawArrow(pos.x, pos.y - 30, normX, normY, '#3B82F6', 'T', `${t_val} N`);
-
-      if (theta_deg >= PHYSICS_LIMITS.TARGET_PENDULUM_DEG && !moduleGoals[1].actionDone) {
-        moduleGoals[1].actionDone = true;
-        evaluateGoalStage();
-        updateScaffoldingUI();
-      }
-
-      const nearLimit = theta_deg >= PHYSICS_LIMITS.MAX_PENDULUM_DEG - 1;
-      if (nearLimit) {
-        activeMisconception = `⚠ Batas Sudut Aman Tercapai (θ maks = ${PHYSICS_LIMITS.MAX_PENDULUM_DEG}°).`;
-      } else if (theta_deg < 3 && scaffoldingStage >= 2) {
-        activeMisconception = 'Pemantik: Tarik bandul lebih ke samping agar θ ≥ 15° untuk melihat kenaikan tegangan tali T > w.';
-      } else {
-        activeMisconception = '';
-      }
-
-      if (Math.abs(interactiveBlock.velocity.x) > 0.2 || isDraggingBlock) {
-        recordRealTimeObservation(`θ=${theta_deg}°`, `T=${t_val}N`, nearLimit ? 'Batas θ' : 'Aman');
-      }
-
-      htmlTelemetry += `
-        <div class="phys-row"><span>Sudut (&theta;):</span> <strong>${theta_deg}&deg; (Maks ${PHYSICS_LIMITS.MAX_PENDULUM_DEG}&deg;)</strong></div>
-        <div class="phys-row"><span>Tegangan Tali (T):</span> <strong>${t_val} N</strong></div>
-        <div class="phys-row"><span>Validasi Rumus:</span> <strong>${t_val >= PHYS_W ? 'T ≥ w (Valid)' : 'Cek Sudut'}</strong></div>
-      `;
-      lastPhysicsSummary = `Tali: m=${PHYS_M.toFixed(1)}kg, theta=${theta_deg}deg, T=${t_val}N`;
-    }
-  } else if (currentModuleIndex === 2) {
-    // ======= MODUL 3: GAYA PEGAS (F = -k * Δx) =======
-    const anchorX = w / 2;
-    const anchorY = h / 2;
-
-    // Gambar penggaris batas elastisitas (-2.0 m .. +2.0 m)
-    ctx.save();
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
-    ctx.setLineDash([5, 5]);
-    const maxPx = PHYSICS_LIMITS.MAX_SPRING_DX * 100;
-    ctx.beginPath();
-    ctx.arc(anchorX, anchorY, maxPx, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
-    ctx.font = 'bold 11px Courier New';
-    ctx.fillText(`Batas Elastisitas |Δx| = ${PHYSICS_LIMITS.MAX_SPRING_DX.toFixed(1)} m`, anchorX - 95, anchorY - maxPx - 8);
-    ctx.restore();
-
-    const dx_pixels = pos.x - anchorX;
-    const dy_pixels = pos.y - anchorY;
-    const displacement = Math.hypot(dx_pixels, dy_pixels);
-    const signedDx = parseFloat((dx_pixels / 100).toFixed(2)); // 100px = 1m (bertanda)
-    const radialDx = parseFloat((displacement / 100).toFixed(2));
-    const f_signed = parseFloat((-PHYS_K * signedDx).toFixed(1));
-    const f_mag = parseFloat((PHYS_K * radialDx).toFixed(1));
-
-    if (displacement > 10) {
-      const normX = -(dx_pixels / displacement) * Math.min(f_mag * 3, 120);
-      const normY = -(dy_pixels / displacement) * Math.min(f_mag * 3, 120);
-      drawArrow(pos.x, pos.y, normX, normY, '#10B981', 'F', `${f_signed} N`);
-    }
-
-    if (radialDx >= PHYSICS_LIMITS.TARGET_SPRING_DX && !moduleGoals[2].actionDone) {
-      moduleGoals[2].actionDone = true;
-      evaluateGoalStage();
-      updateScaffoldingUI();
-    }
-
-    const atElasticLimit = radialDx >= PHYSICS_LIMITS.MAX_SPRING_DX - 0.05;
-    if (atElasticLimit) {
-      activeMisconception = `⚠ Batas Elastisitas Pegas Tercapai (|Δx| maks = ${PHYSICS_LIMITS.MAX_SPRING_DX.toFixed(1)} m).`;
-    } else if (radialDx < 0.15 && scaffoldingStage >= 2) {
-      activeMisconception = 'Pemantik: Tarik balok menjauhi pusat setimbang (|Δx| ≥ 0.5 m) untuk mengamati gaya pemulih F = −k·Δx.';
-    } else {
-      activeMisconception = '';
-    }
-
-    if (Math.abs(interactiveBlock.velocity.x) > 0.2 || isDraggingBlock) {
-      recordRealTimeObservation(`Δx=${signedDx}m`, `F=${f_signed}N`, atElasticLimit ? 'Batas Δx' : 'Elastis');
-    }
-
-    htmlTelemetry = `
-      <div class="phys-row"><span>Konstanta (k):</span> <strong>${PHYS_K.toFixed(1)} N/m (5–100)</strong></div>
-      <div class="phys-row"><span>Simpangan (&Delta;x):</span> <strong>${signedDx} m (Maks &plusmn;2.0)</strong></div>
-      <div class="phys-row"><span>Gaya Pegas (F):</span> <strong>${f_signed} N</strong></div>
-      <div class="phys-row"><span>Validasi Hooke:</span> <strong>F berlawanan &Delta;x</strong></div>
-    `;
-    lastPhysicsSummary = `Pegas: k=${PHYS_K.toFixed(1)}, dx=${signedDx}m, F=${f_signed}N`;
+function updateTelemetry() {
+  if (!labSim) return;
+  if (physicsDataContainer) {
+    physicsDataContainer.innerHTML = labSim
+      .getReadout()
+      .map(([k, v]) => `<div class="phys-row"><span>${k}:</span> <strong>${v}</strong></div>`)
+      .join('');
   }
+  lastPhysicsSummary = labSim.getSummary();
 
-  if (activeMisconception !== prevMisconception) {
+  const hint = labSim.getHint();
+  if (hint !== activeMisconception) {
+    activeMisconception = hint;
     updateScaffoldingUI();
   }
-
-  if (physicsDataContainer) {
-    physicsDataContainer.innerHTML = htmlTelemetry;
-  }
 }
 
-function setupPhysicsModule() {
-  Matter.World.clear(simulationEngine.world);
-  simulationEngine.world.gravity.y = 1;
-  interactiveBlock = null;
-  moduleConstraint = null;
-
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const thickness = 60;
-
-  const floorStyle = { isStatic: true, render: { fillStyle: 'rgba(30, 41, 59, 0.8)' } };
-  const wallStyle = { isStatic: true, render: { visible: false } };
-
-  const walls = [
-    Bodies.rectangle(w / 2, h + thickness / 2, w * 2, thickness, wallStyle),
-    Bodies.rectangle(-thickness / 2, h / 2, thickness, h * 2, wallStyle),
-    Bodies.rectangle(w + thickness / 2, h / 2, thickness, h * 2, wallStyle)
-  ];
-
-  if (currentModuleIndex === 0) {
-    // ======= MODUL 1: GAYA GESEK =======
-    const floor = Bodies.rectangle(w / 2, h - 60, w, thickness, floorStyle);
-    interactiveBlock = Bodies.rectangle(w / 2, h - 160, 100, 100, {
-      friction: PHYS_MU,
-      frictionAir: 0.02,
-      restitution: 0.1,
-      render: { fillStyle: '#3B82F6', strokeStyle: '#2563EB', lineWidth: 3 }
-    });
-    Body.setMass(interactiveBlock, PHYS_M);
-    Composite.add(simulationEngine.world, [...walls, floor, interactiveBlock]);
-  } else if (currentModuleIndex === 1) {
-    // ======= MODUL 2: TEGANGAN TALI =======
-    const anchorX = w / 2;
-    const anchorY = 60;
-    const ropeLength = Math.min(h * 0.4, 300);
-
-    const anchorDot = Bodies.circle(anchorX, anchorY, 10, {
-      isStatic: true,
-      render: { fillStyle: '#F8FAFC' }
-    });
-
-    interactiveBlock = Bodies.rectangle(anchorX + 100, anchorY + ropeLength, 70, 70, {
-      frictionAir: 0.002,
-      restitution: 0.1,
-      render: { fillStyle: '#F59E0B', strokeStyle: '#D97706', lineWidth: 3 }
-    });
-    Body.setMass(interactiveBlock, PHYS_M);
-
-    moduleConstraint = Constraint.create({
-      pointA: { x: anchorX, y: anchorY },
-      bodyB: interactiveBlock,
-      stiffness: 1,
-      length: ropeLength,
-      render: { strokeStyle: '#F8FAFC', lineWidth: 3 }
-    });
-
-    Composite.add(simulationEngine.world, [...walls, anchorDot, interactiveBlock, moduleConstraint]);
-  } else if (currentModuleIndex === 2) {
-    // ======= MODUL 3: GAYA PEGAS =======
-    simulationEngine.world.gravity.y = 0;
-
-    const anchorX = w / 2;
-    const anchorY = h / 2;
-
-    const anchorDot = Bodies.circle(anchorX, anchorY, 10, {
-      isStatic: true,
-      render: { fillStyle: '#F8FAFC' }
-    });
-
-    interactiveBlock = Bodies.rectangle(anchorX + 180, anchorY, 96, 96, {
-      frictionAir: 0.02,
-      restitution: 0.5,
-      render: { fillStyle: '#10B981', strokeStyle: '#059669', lineWidth: 3 }
-    });
-    Body.setMass(interactiveBlock, PHYS_M);
-
-    moduleConstraint = Constraint.create({
-      pointA: { x: anchorX, y: anchorY },
-      bodyB: interactiveBlock,
-      stiffness: Math.min(0.25, PHYS_K / 400),
-      damping: 0.01,
-      render: { type: 'spring', strokeStyle: '#F8FAFC', lineWidth: 3 }
-    });
-
-    Composite.add(simulationEngine.world, [...walls, anchorDot, interactiveBlock, moduleConstraint]);
-  }
+function resetExperiment() {
+  labSim?.reset();
 }
 
 // --- Computer Vision & ML (MediaPipe Hands + TensorFlow.js) ---
@@ -847,7 +581,7 @@ async function initCamera() {
   participantId = (participantInput?.value || 'Siswa-01').trim() || 'Siswa-01';
   if (participantBadge) participantBadge.textContent = `Peserta: ${participantId}`;
 
-  btnStartCamera.innerHTML = 'Memuat AI...';
+  btnStartCamera.innerHTML = 'Menyiapkan kamera...';
   btnStartCamera.disabled = true;
 
   try {
@@ -864,18 +598,58 @@ async function initCamera() {
       onFrame: async () => {
         await hands.send({ image: videoElement });
       },
-      width: window.innerWidth,
-      height: window.innerHeight
+      width: 1280,
+      height: 720
     });
 
     await camera.start();
     startOverlay.classList.add('hidden');
     camStatus.textContent = 'Aktif';
+    experimentStartTime = Date.now();
   } catch (error) {
     console.error(error);
     alert('Gagal mengakses kamera!');
     btnStartCamera.textContent = 'Coba Lagi';
     btnStartCamera.disabled = false;
+  }
+}
+
+/**
+ * Ubah titik landmark (0..1 terhadap frame kamera) ke piksel layar.
+ * Video ditampilkan dengan object-fit: cover (sebagian frame terpotong) dan
+ * dicerminkan, jadi perlu dihitung skala & potongannya agar posisi jari
+ * tepat berada di atas benda yang terlihat.
+ *  - rawX : koordinat untuk kanvas landmark (kanvasnya ikut dicerminkan CSS)
+ *  - x    : koordinat layar sebenarnya (untuk simulasi fisika)
+ */
+function landmarkToScreen(lm) {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const vw = videoElement.videoWidth || W;
+  const vh = videoElement.videoHeight || H;
+  const scale = Math.max(W / vw, H / vh);
+  const dw = vw * scale;
+  const dh = vh * scale;
+  const rawX = lm.x * dw + (W - dw) / 2;
+  const y = lm.y * dh + (H - dh) / 2;
+  return { rawX, x: W - rawX, y };
+}
+
+function drawHand(landmarks) {
+  const pts = landmarks.map(landmarkToScreen);
+  canvasCtx.lineWidth = 3;
+  canvasCtx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+  canvasCtx.beginPath();
+  for (const [a, b] of HAND_CONNECTIONS || []) {
+    canvasCtx.moveTo(pts[a].rawX, pts[a].y);
+    canvasCtx.lineTo(pts[b].rawX, pts[b].y);
+  }
+  canvasCtx.stroke();
+  canvasCtx.fillStyle = 'rgba(248, 113, 113, 0.95)';
+  for (const p of pts) {
+    canvasCtx.beginPath();
+    canvasCtx.arc(p.rawX, p.y, 4, 0, Math.PI * 2);
+    canvasCtx.fill();
   }
 }
 
@@ -916,10 +690,7 @@ function onResults(results) {
     if (mlConfidence) mlConfidence.textContent = `${latestMLResult.confidence}%`;
     if (mlFps) mlFps.textContent = `${latestMLResult.latencyMs} ms | ${lastAvgFps} FPS`;
 
-    if (drawConnectors && drawLandmarks && HAND_CONNECTIONS) {
-      drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: '#00FF00', lineWidth: 3 });
-      drawLandmarks(canvasCtx, landmarks, { color: '#FF0000', lineWidth: 1, radius: 4 });
-    }
+    drawHand(landmarks);
 
     // Hitung jumlah jari untuk pemilihan 3 modul & reset
     let count = 0;
@@ -935,32 +706,30 @@ function onResults(results) {
 
     const mlValid = !gestureML.isReady || latestMLResult.label === 'tepat';
 
-    if (!mlValid) {
-      isPinching = false;
-      isDraggingBlock = false;
-      isAdjustingParam = false;
+    if (!mlValid && !isPinching) {
+      // ML hanya menyaring awal interaksi; cubitan yang sedang berjalan tidak diputus
+      // (memutus di tengah jalan membuat benda "jatuh" tiba-tiba).
       fingerCountFrames = 0;
+      labSim?.setHand(null);
       gestureIntent.textContent = latestMLResult.rejectedByThreshold
         ? `Gestur Ragu (${latestMLResult.probTepatPct}% < 75%)`
         : `Gestur Tidak Tepat (${latestMLResult.confidence}%)`;
       gestureIntent.style.color = latestMLResult.rejectedByThreshold ? '#F59E0B' : '#EF4444';
-    } else if (count === 0) {
-      isPinching = false;
-      isDraggingBlock = false;
-      isAdjustingParam = false;
+    } else if (count === 0 && !isPinching) {
+      labSim?.setHand(null);
       detectFingerCount(count);
     } else {
-      detectPinch(landmarks);
-      if (!isPinching) {
+      const ratio = handlePinch(landmarks, performance.now());
+      if (!isPinching && ratio > OPEN_HAND_RATIO) {
         detectFingerCount(count);
       } else {
         fingerCountFrames = 0;
-        stableFingerCount = 0;
+        stableFingerCount = -1;
       }
     }
 
-    // Rekam log percobaan otomatis tiap 2 detik saat interaksi berlangsung
-    if (now - lastLogTime > 2000 && (isPinching || count >= 0)) {
+    // Rekam log percobaan otomatis tiap 2 detik saat tangan terdeteksi
+    if (now - lastLogTime > 2000) {
       lastLogTime = now;
       gestureML.addExperimentLog({
         participantId,
@@ -984,8 +753,9 @@ function onResults(results) {
     gestureIntent.textContent = 'Tidak Ada';
     fingerCountFrames = 0;
     stableFingerCount = 0;
-    isPinching = false;
-    isDraggingBlock = false;
+    if (isPinching) endPinch();
+    smoothPinch = null;
+    labSim?.setHand(null);
     if (mlClass) {
       mlClass.textContent = 'Mencari Tangan...';
       mlClass.style.color = '#F59E0B';
@@ -1008,7 +778,6 @@ function detectFingerCount(count) {
         if (currentModuleIndex !== targetIndex) {
           currentModuleIndex = targetIndex;
           renderCurrentModule();
-          setupPhysicsModule();
           gestureIntent.textContent = `✓ Modul ${count} Aktif`;
           gestureIntent.style.color = '#10B981';
         }
@@ -1024,8 +793,8 @@ function detectFingerCount(count) {
     if (stableFingerCount === 0) {
       fingerCountFrames++;
       if (fingerCountFrames === STABLE_FRAMES_REQUIRED) {
-        setupPhysicsModule();
-        gestureIntent.textContent = '✓ Modul Di-reset';
+        resetExperiment();
+        gestureIntent.textContent = '✓ Percobaan Di-reset';
         gestureIntent.style.color = '#10B981';
         fingerCountFrames = -30;
       }
@@ -1034,165 +803,122 @@ function detectFingerCount(count) {
       fingerCountFrames = 0;
     }
   } else {
-    gestureIntent.textContent = 'Gunakan 1–3 Jari / Kepal / Pinch';
+    gestureIntent.textContent = 'Gunakan 1–3 Jari / Kepal / Cubit';
     gestureIntent.style.color = '#F59E0B';
     fingerCountFrames = 0;
     stableFingerCount = -1;
   }
 }
 
-function detectPinch(landmarks) {
-  const thumbTip = landmarks[4];
-  const indexTip = landmarks[8];
-  const distance = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
+/**
+ * Deteksi & proses cubitan. Mengembalikan rasio jarak ibu jari–telunjuk
+ * terhadap ukuran tangan (kecil = mencubit, besar = terbuka).
+ */
+function handlePinch(landmarks, tMs) {
+  const thumb = landmarkToScreen(landmarks[4]);
+  const index = landmarkToScreen(landmarks[8]);
+  const wrist = landmarkToScreen(landmarks[0]);
+  const middleBase = landmarkToScreen(landmarks[9]);
+  const handSize = Math.max(Math.hypot(wrist.x - middleBase.x, wrist.y - middleBase.y), 1);
+  const ratio = Math.hypot(thumb.x - index.x, thumb.y - index.y) / handSize;
 
-  if (distance < 0.06) {
-    isPinching = true;
-
-    const pinchX = (1 - thumbTip.x) * window.innerWidth;
-    const pinchY = thumbTip.y * window.innerHeight;
-
-    if (!isDraggingBlock && !isAdjustingParam) {
-      if (interactiveBlock) {
-        const bx = interactiveBlock.position.x;
-        const by = interactiveBlock.position.y;
-        if (Math.abs(pinchX - bx) < 150 && Math.abs(pinchY - by) < 150) {
-          isDraggingBlock = true;
-          lastDragX = pinchX;
-          lastDragY = pinchY;
-          dragVelX = 0;
-          dragVelY = 0;
-        } else {
-          isAdjustingParam = true;
-          lastPinchY = pinchY;
-        }
-      } else {
-        isAdjustingParam = true;
-        lastPinchY = pinchY;
-      }
-    }
-
-    if (isDraggingBlock && interactiveBlock) {
-      gestureIntent.textContent = 'Menggeser Objek (Pinch)';
-      gestureIntent.style.color = '#F59E0B';
-      // Hitung kecepatan dorong agar balok bisa meluncur saat dilepas (khususnya Gaya Gesek)
-      dragVelX = Math.max(-25, Math.min(25, (pinchX - lastDragX) * 0.45));
-      dragVelY = Math.max(-20, Math.min(20, (pinchY - lastDragY) * 0.45));
-      lastDragX = pinchX;
-      lastDragY = pinchY;
-
-      let targetX = Math.max(60, Math.min(window.innerWidth - 60, pinchX));
-      let targetY = Math.max(60, Math.min(window.innerHeight - 60, pinchY));
-
-      if (currentModuleIndex === 0) {
-        // Gaya Gesek: jaga balok tetap di atas permukaan lantai
-        targetY = Math.min(targetY, window.innerHeight - 140);
-      } else if (currentModuleIndex === 1 && moduleConstraint) {
-        // Gaya Tegangan Tali: jaga panjang tali dan batasi sudut aman <= 60°
-        const anchorX = window.innerWidth / 2;
-        const anchorY = 60;
-        const ropeLength = moduleConstraint.length;
-        const maxRad = (PHYSICS_LIMITS.MAX_PENDULUM_DEG * Math.PI) / 180;
-        const dx = targetX - anchorX;
-        const dy = Math.max(20, targetY - anchorY);
-        const angle = Math.max(-maxRad, Math.min(maxRad, Math.atan2(dx, dy)));
-        targetX = anchorX + Math.sin(angle) * ropeLength;
-        targetY = anchorY + Math.cos(angle) * ropeLength;
-      } else if (currentModuleIndex === 2) {
-        // Gaya Pegas: batasi regangan di dalam batas elastisitas |Δx| <= 2.0 m (200 px)
-        const anchorX = window.innerWidth / 2;
-        const anchorY = window.innerHeight / 2;
-        const maxPx = PHYSICS_LIMITS.MAX_SPRING_DX * 100;
-        const dx = targetX - anchorX;
-        const dy = targetY - anchorY;
-        const dist = Math.hypot(dx, dy);
-        if (dist > maxPx) {
-          targetX = anchorX + (dx / dist) * maxPx;
-          targetY = anchorY + (dy / dist) * maxPx;
-        }
-      }
-
-      Body.setPosition(interactiveBlock, { x: targetX, y: targetY });
-      Body.setVelocity(interactiveBlock, { x: 0, y: 0 });
-    } else if (isAdjustingParam) {
-      const deltaY = lastPinchY - pinchY;
-      if (Math.abs(deltaY) > 3) {
-        const step = deltaY * 0.01;
-        if (currentModuleIndex === 0) {
-          PHYS_MU = Math.max(0.05, Math.min(1.0, PHYS_MU + step * 0.5));
-          if (interactiveBlock) interactiveBlock.friction = PHYS_MU;
-          paramAdjustFeedback = `Koef. Gesek: ${PHYS_MU.toFixed(2)}`;
-          gestureIntent.textContent = `Ubah μ: ${PHYS_MU.toFixed(2)}`;
-          moduleGoals[0].paramChanged = true;
-        } else if (currentModuleIndex === 1) {
-          PHYS_M = Math.max(1, Math.min(50, PHYS_M + step * 2));
-          PHYS_W = parseFloat((PHYS_M * PHYS_G).toFixed(1));
-          if (interactiveBlock) Body.setMass(interactiveBlock, PHYS_M);
-          paramAdjustFeedback = `Massa: ${PHYS_M.toFixed(1)} kg`;
-          gestureIntent.textContent = `Ubah Massa: ${PHYS_M.toFixed(1)} kg`;
-          moduleGoals[1].paramChanged = true;
-        } else if (currentModuleIndex === 2) {
-          PHYS_K = Math.max(5, Math.min(100, PHYS_K + step * 5));
-          if (moduleConstraint) moduleConstraint.stiffness = Math.min(0.25, PHYS_K / 400);
-          paramAdjustFeedback = `Konstanta k: ${PHYS_K.toFixed(1)} N/m`;
-          gestureIntent.textContent = `Ubah k: ${PHYS_K.toFixed(1)} N/m`;
-          moduleGoals[2].paramChanged = true;
-        }
-        evaluateGoalStage();
-        updateScaffoldingUI();
-        gestureIntent.style.color = '#A78BFA';
-        lastPinchY = pinchY;
-      } else {
-        gestureIntent.textContent = 'Mengatur Parameter ↕';
-        gestureIntent.style.color = '#A78BFA';
-      }
-    }
-
-    // Evaluasi progres scaffolding berbasis pencapaian target fisika nyata
-    interactionFrames++;
-    evaluateGoalStage();
-  } else {
-    if (isPinching) {
-      if (isAdjustingParam && paramAdjustFeedback) {
-        let lockedText = '';
-        if (currentModuleIndex === 0) {
-          lockedText = `✓ TERKUNCI — μ = ${PHYS_MU.toFixed(2)} → f_k = ${(PHYS_MU * PHYS_W).toFixed(1)} N`;
-        } else if (currentModuleIndex === 1) {
-          lockedText = `✓ TERKUNCI — Massa = ${PHYS_M.toFixed(1)} kg → w = ${PHYS_W} N`;
-        } else if (currentModuleIndex === 2) {
-          lockedText = `✓ TERKUNCI — k = ${PHYS_K.toFixed(1)} N/m`;
-        }
-        gestureIntent.textContent = lockedText;
-        gestureIntent.style.color = '#10B981';
-
-        setTimeout(() => {
-          if (gestureIntent.textContent === lockedText) {
-            gestureIntent.textContent = 'Tangan Terbuka';
-            gestureIntent.style.color = '#10B981';
-          }
-        }, 3000);
-
-        if (scaffoldingStage === 3 && conclusionTextEl) {
-          conclusionTextEl.innerHTML = learningModules[currentModuleIndex].getConclusion();
-        }
-      } else {
-        gestureIntent.textContent = 'Tangan Terbuka';
-        gestureIntent.style.color = '#10B981';
-      }
-
-      if (isDraggingBlock && interactiveBlock && currentModuleIndex === 0) {
-        // Berikan momentum horizontal saat balok dilepas di Modul Gaya Gesek
-        Body.setVelocity(interactiveBlock, { x: dragVelX, y: Math.max(0, dragVelY * 0.2) });
-      }
-      isPinching = false;
-      isDraggingBlock = false;
-      isAdjustingParam = false;
-      paramAdjustFeedback = '';
-      dragVelX = 0;
-      dragVelY = 0;
-    } else {
-      gestureIntent.textContent = 'Tangan Terbuka';
-      gestureIntent.style.color = '#10B981';
-    }
+  // Titik cubit = tengah antara ujung ibu jari & telunjuk, dihaluskan (EMA)
+  const px = (thumb.x + index.x) / 2;
+  const py = (thumb.y + index.y) / 2;
+  if (!smoothPinch) smoothPinch = { x: px, y: py };
+  else {
+    smoothPinch.x += PINCH_SMOOTHING * (px - smoothPinch.x);
+    smoothPinch.y += PINCH_SMOOTHING * (py - smoothPinch.y);
   }
+
+  const pinchNow = isPinching ? ratio < PINCH_OFF_RATIO : ratio < PINCH_ON_RATIO;
+  labSim?.setHand(smoothPinch.x, smoothPinch.y, pinchNow);
+
+  if (pinchNow) {
+    if (!isPinching) startPinch(smoothPinch.x, smoothPinch.y, tMs);
+    continuePinch(smoothPinch.x, smoothPinch.y, tMs);
+  } else if (isPinching) {
+    endPinch();
+  } else {
+    gestureIntent.textContent = 'Tangan Terbuka';
+    gestureIntent.style.color = '#10B981';
+  }
+  return ratio;
+}
+
+function startPinch(x, y, tMs) {
+  isPinching = true;
+  if (labSim && labSim.grab(x, y, tMs)) {
+    isDraggingBlock = true;
+  } else {
+    isAdjustingParam = true;
+    lastPinchY = y;
+  }
+}
+
+function continuePinch(x, y, tMs) {
+  if (isDraggingBlock) {
+    labSim.drag(x, y, tMs);
+    gestureIntent.textContent = 'Memegang Benda (Cubit)';
+    gestureIntent.style.color = '#F59E0B';
+    return;
+  }
+  if (!isAdjustingParam || !labSim) return;
+
+  const deltaY = lastPinchY - y;
+  if (Math.abs(deltaY) <= 3) {
+    gestureIntent.textContent = 'Mengatur Parameter ↕';
+    gestureIntent.style.color = '#A78BFA';
+    return;
+  }
+  const step = deltaY * 0.01;
+  const p = labSim.params;
+  if (currentModuleIndex === 0) {
+    labSim.setParam('mu', Math.max(0.05, Math.min(1.0, p.mu + step * 0.5)));
+    paramAdjustFeedback = `Koef. Gesek: ${labSim.params.mu.toFixed(2)}`;
+    gestureIntent.textContent = `Ubah μ: ${labSim.params.mu.toFixed(2)}`;
+    moduleGoals[0].paramChanged = true;
+  } else if (currentModuleIndex === 1) {
+    labSim.setParam('m', Math.max(1, Math.min(50, p.m + step * 2)));
+    paramAdjustFeedback = `Massa: ${labSim.params.m.toFixed(1)} kg`;
+    gestureIntent.textContent = `Ubah Massa: ${labSim.params.m.toFixed(1)} kg`;
+    moduleGoals[1].paramChanged = true;
+  } else if (currentModuleIndex === 2) {
+    labSim.setParam('k', Math.max(5, Math.min(100, p.k + step * 5)));
+    paramAdjustFeedback = `Konstanta k: ${labSim.params.k.toFixed(1)} N/m`;
+    gestureIntent.textContent = `Ubah k: ${labSim.params.k.toFixed(1)} N/m`;
+    moduleGoals[2].paramChanged = true;
+  }
+  evaluateGoalStage();
+  updateScaffoldingUI();
+  gestureIntent.style.color = '#A78BFA';
+  lastPinchY = y;
+}
+
+function endPinch() {
+  if (isDraggingBlock) labSim?.release();
+
+  if (isAdjustingParam && paramAdjustFeedback && labSim) {
+    const { mu, m, k } = labSim.params;
+    let lockedText = '';
+    if (currentModuleIndex === 0) lockedText = `✓ TERKUNCI — μ = ${mu.toFixed(2)} → f_k = ${(mu * m * G).toFixed(1)} N`;
+    else if (currentModuleIndex === 1) lockedText = `✓ TERKUNCI — m = ${m.toFixed(1)} kg → w = ${(m * G).toFixed(1)} N`;
+    else lockedText = `✓ TERKUNCI — k = ${k.toFixed(1)} N/m`;
+    gestureIntent.textContent = lockedText;
+    gestureIntent.style.color = '#10B981';
+    setTimeout(() => {
+      if (gestureIntent.textContent === lockedText) gestureIntent.textContent = 'Tangan Terbuka';
+    }, 3000);
+    if (scaffoldingStage === 3 && conclusionTextEl) {
+      conclusionTextEl.innerHTML = learningModules[currentModuleIndex].getConclusion();
+    }
+  } else {
+    gestureIntent.textContent = 'Tangan Terbuka';
+    gestureIntent.style.color = '#10B981';
+  }
+
+  isPinching = false;
+  isDraggingBlock = false;
+  isAdjustingParam = false;
+  paramAdjustFeedback = '';
 }
