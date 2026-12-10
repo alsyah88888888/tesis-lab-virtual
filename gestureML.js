@@ -165,15 +165,19 @@ export function generateBaselineDataset() {
   return samples;
 }
 
+export const ML_CONFIDENCE_THRESHOLD = 0.75; // Batas minimum keyakinan ML (75%)
+
 export class GestureMLClassifier {
   constructor() {
     this.model = null;
     this.isReady = false;
     this.isTraining = false;
     this.baselineSamples = generateBaselineDataset();
-    this.userDataset = [];      // Dataset gestur dari percobaan nyata
-    this.experimentLogs = [];   // Dataset hasil percobaan fisika & evaluasi individu
+    this.userDataset = [];         // Dataset gestur real-time dari percobaan nyata
+    this.experimentLogs = [];      // Log interaksi & evaluasi individu
+    this.liveObservations = [];    // Tabel data pengamatan fisika real-time
     this.lastMetrics = { loss: 0, accuracy: 0 };
+    this.usingRealUserModel = false;
   }
 
   createModel() {
@@ -236,36 +240,45 @@ export class GestureMLClassifier {
    * (digabung dengan baseline bila jumlah sampel pengguna masih sedikit).
    */
   async retrainFromUserDataset(onEpochEnd = null) {
-    if (this.userDataset.length === 0) {
-      return { ok: false, message: 'Belum ada sampel percobaan yang direkam.' };
+    if (this.userDataset.length < 4) {
+      return { ok: false, message: 'Minimal rekam 4 sampel percobaan real-time terlebih dahulu.' };
     }
     if (this.model) this.model.dispose();
     this.model = this.createModel();
 
-    const combined =
-      this.userDataset.length >= 30
-        ? this.userDataset
-        : [...this.baselineSamples, ...this.userDataset, ...this.userDataset];
+    const hasTepat = this.userDataset.some((s) => s.label === 1);
+    const hasTidakTepat = this.userDataset.some((s) => s.label === 0);
 
-    await this.trainOnSamples(combined, 25, onEpochEnd);
+    // Jika kedua kelas sudah direkam real-time dan >= 12 sampel, latih 100% dari data pengguna
+    let trainingSet;
+    if (hasTepat && hasTidakTepat && this.userDataset.length >= 12) {
+      trainingSet = this.userDataset;
+      this.usingRealUserModel = true;
+    } else {
+      trainingSet = [...this.baselineSamples, ...this.userDataset, ...this.userDataset];
+      this.usingRealUserModel = false;
+    }
+
+    await this.trainOnSamples(trainingSet, 25, onEpochEnd);
     this.isReady = true;
     return {
       ok: true,
       totalSamples: this.userDataset.length,
+      pureRealTime: this.usingRealUserModel,
       metrics: this.lastMetrics
     };
   }
 
   /**
    * Prediksi real-time dari 21 titik kunci MediaPipe Hands.
-   * Mengembalikan label ('tepat' | 'tidak_tepat') dan confidence (0-100).
+   * Menegakkan ambang batas (threshold >= 75%) untuk label 'tepat'.
    */
   predict(landmarks) {
     if (!this.isReady || !this.model || this.isTraining) {
-      return { label: 'tidak_tepat', confidence: 0, latencyMs: 0 };
+      return { label: 'tidak_tepat', confidence: 0, latencyMs: 0, rejectedByThreshold: false };
     }
     const features = extractLandmarkFeatures(landmarks);
-    if (!features) return { label: 'tidak_tepat', confidence: 0, latencyMs: 0 };
+    if (!features) return { label: 'tidak_tepat', confidence: 0, latencyMs: 0, rejectedByThreshold: false };
 
     const t0 = performance.now();
     const probs = tf.tidy(() => {
@@ -277,13 +290,15 @@ export class GestureMLClassifier {
 
     const probTidakTepat = probs[0];
     const probTepat = probs[1];
-    const isTepat = probTepat >= probTidakTepat;
+    const meetsThreshold = probTepat >= ML_CONFIDENCE_THRESHOLD && probTepat >= probTidakTepat;
+    const rejectedByThreshold = probTepat >= probTidakTepat && probTepat < ML_CONFIDENCE_THRESHOLD;
 
     return {
-      label: isTepat ? 'tepat' : 'tidak_tepat',
-      confidence: Math.round((isTepat ? probTepat : probTidakTepat) * 100),
+      label: meetsThreshold ? 'tepat' : 'tidak_tepat',
+      confidence: Math.round((meetsThreshold ? probTepat : Math.max(probTidakTepat, probTepat)) * 100),
       probTepat,
       latencyMs,
+      rejectedByThreshold,
       features
     };
   }
@@ -311,6 +326,32 @@ export class GestureMLClassifier {
     });
   }
 
+  addLiveObservation(obs) {
+    this.liveObservations.push({
+      timestamp: new Date().toISOString(),
+      ...obs
+    });
+    if (this.liveObservations.length > 500) {
+      this.liveObservations.shift();
+    }
+  }
+
+  exportObservationsCSV() {
+    const header = ['timestamp', 'participantId', 'moduleName', 'elapsedSec', 'paramText', 'measuredText', 'limitStatus'].join(',');
+    const rows = this.liveObservations.map((o) =>
+      [
+        o.timestamp,
+        `"${o.participantId || '-'}"`,
+        `"${o.moduleName || '-'}"`,
+        o.elapsedSec ?? 0,
+        `"${(o.paramText || '').replace(/"/g, '""')}"`,
+        `"${(o.measuredText || '').replace(/"/g, '""')}"`,
+        `"${(o.limitStatus || '').replace(/"/g, '""')}"`
+      ].join(',')
+    );
+    return [header, ...rows].join('\n');
+  }
+
   exportAllDatasetsJSON() {
     return JSON.stringify(
       {
@@ -323,8 +364,10 @@ export class GestureMLClassifier {
         },
         gestureDatasetCount: this.userDataset.length,
         experimentLogCount: this.experimentLogs.length,
+        liveObservationCount: this.liveObservations.length,
         gestureDataset: this.userDataset,
-        experimentLogs: this.experimentLogs
+        experimentLogs: this.experimentLogs,
+        liveObservations: this.liveObservations
       },
       null,
       2

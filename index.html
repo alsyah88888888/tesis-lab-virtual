@@ -72,10 +72,21 @@
     <!-- Real-Time Physics Telemetry Overlay (Top Right) -->
     <div class="physics-telemetry-panel">
       <div class="telemetry-header">
-        <i class="ph ph-chart-line-up"></i> Parameter &amp; Validasi Rumus
+        <i class="ph ph-chart-line-up"></i> Parameter &amp; Data Real-Time
       </div>
       <div class="telemetry-body" id="physics-data-container">
         <div class="phys-row"><span>Massa (m):</span> <strong>5.0 kg</strong></div>
+      </div>
+      <div class="obs-table-wrap">
+        <div class="obs-table-title">Tabel Pengamatan Real-Time</div>
+        <table class="obs-table">
+          <thead>
+            <tr><th>t(s)</th><th>Param</th><th>Hasil</th><th>Batas</th></tr>
+          </thead>
+          <tbody id="live-obs-body">
+            <tr><td colspan="4" class="obs-empty">Menunggu percobaan...</td></tr>
+          </tbody>
+        </table>
       </div>
       <div class="sys-status">
         <div class="sys-item"><i class="ph ph-webcam"></i> <span id="cam-status">Offline</span></div>
@@ -91,10 +102,10 @@
       </div>
       <div class="telemetry-body">
         <div class="ml-row"><span>Status Model:</span> <strong id="ml-status" style="color: #F59E0B">Memuat Model...</strong></div>
-        <div class="ml-row"><span>Klasifikasi Gestur:</span> <strong id="ml-class">-</strong></div>
+        <div class="ml-row"><span>Klasifikasi (Batas &ge;75%):</span> <strong id="ml-class">-</strong></div>
         <div class="ml-row"><span>Confidence Score:</span> <strong id="ml-confidence">0%</strong></div>
         <div class="ml-row"><span>Inference / FPS:</span> <strong id="ml-fps">0 ms | 0 FPS</strong></div>
-        <div class="ml-row"><span>Sampel Dataset:</span> <strong id="dataset-count">0 sampel</strong></div>
+        <div class="ml-row"><span>Dataset Real-Time:</span> <strong id="dataset-count">0 sampel</strong></div>
       </div>
       <div class="ml-actions">
         <button id="btn-rec-valid" class="btn-mini btn-green" title="Rekam gestur saat ini sebagai Gestur Tepat">+ Tepat</button>
@@ -121,6 +132,7 @@
         <p id="scaffolding-guide-text" class="scaffolding-text">
           Lakukan interaksi pinch pada objek untuk mengamati vektor gaya yang bekerja.
         </p>
+        <div id="scaffolding-targets" class="scaffolding-targets"></div>
         <div id="misconception-alert" class="misconception-alert hidden"></div>
         <div id="conclusion-text" class="conclusion-box hidden"></div>
       </div>
