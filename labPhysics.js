@@ -78,7 +78,7 @@ export class LabSimulation {
       this.L = 2.0; // panjang tali (m)
       const Lpx = Math.max(160, Math.min(H * 0.55, 380));
       this.ppm = Lpx / this.L;
-      this.anchor = { x: W / 2, y: 70 };
+      this.anchor = { x: W / 2, y: 120 };
       this.bobR = 0.16;
     } else {
       this.ppm = W / 10;
@@ -184,19 +184,21 @@ export class LabSimulation {
     if (s.length < 2) return 0;
     const last = s[s.length - 1];
     const recent = s.filter((p) => last.t - p.t <= 150);
-    const first = recent[0];
+    // Kalau frame kamera jarang (<2 sampel dalam 150 ms), pakai sampel sebelumnya
+    const first = recent.length >= 2 ? recent[0] : s[s.length - 2];
     const dt = (last.t - first.t) / 1000;
     return dt > 0.01 ? (last.x - first.x) / dt : 0;
   }
 
-  release() {
+  /** @param {{v0?: number}} [opts] v0 dipakai demo agar lemparannya selalu sama */
+  release(opts = {}) {
     if (!this.held) return;
     this.held = false;
     const { mu, m, k } = this.params;
     const no = this.trialNo[this.moduleIndex] + 1;
 
     if (this.moduleIndex === 0) {
-      const raw = this._handVelocity();
+      const raw = opts.v0 ?? this._handVelocity();
       const v0 = clamp(raw, -MAX_LAUNCH_SPEED, MAX_LAUNCH_SPEED);
       this.v = Math.abs(v0) < 0.05 ? 0 : v0;
       if (this.v !== 0) {

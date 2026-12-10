@@ -1,475 +1,843 @@
 import './style.css';
-import { LabSimulation, G } from './labPhysics.js';
+import { LabSimulation } from './labPhysics.js';
 import { GestureMLClassifier } from './gestureML.js';
+import { LESSONS, STEPS, fmt } from './lessons.js';
 
 const Hands = window.Hands;
 const Camera = window.Camera;
 const HAND_CONNECTIONS = window.HAND_CONNECTIONS;
 
-// --- Data Struktur 3 Modul Pembelajaran Inti ---
-const learningModules = [
-  {
-    id: 'gesek',
-    title: 'Gaya Gesek (f)',
-    formula: 'f_k = μ ⋅ N',
-    theory: 'Gaya sentuh yang selalu melawan arah gerak benda pada permukaan kasar.',
-    instruction: 'lalu geser balok ke kiri/kanan. Amati vektor gesek (f_k) melawan gerak.',
-    scaffolding: {
-      stage1: 'Tahap 1 (Bantuan Penuh): Cubit (pinch) balok lalu geser mendatar di atas lantai. Perhatikan panah oranye f_k muncul berlawanan arah gerak.',
-      stage2: 'Tahap 2 (Pemantik): Coba ubah koefisien gesek (μ) dengan pinch di ruang kosong & geser ↑↓. Apa pengaruh μ terhadap besar f_k?',
-      stage3: 'Tahap 3 (Mandiri): Luncurkan lagi dengan kecepatan yang mirip setelah μ diubah. Bandingkan jarak berhenti (d) di tabel. Mana yang lebih jauh?'
-    },
-    getConclusion: () => {
-      const { mu, m } = labSim.params;
-      const last = lastTrialOf(0);
-      const fromData = last
-        ? ` Pada percobaanmu ke-${last.no}, balok dilempar dengan v₀ = ${last.data.v0.toFixed(2)} m/s dan berhenti setelah <strong>${last.data.d.toFixed(2)} m</strong> (rumus d = v₀²/(2μg) memberi ${last.data.dTeori.toFixed(2)} m).`
-        : '';
-      return `<p><strong>Kesimpulan:</strong> Gaya gesek kinetis (f<sub>k</sub>) hanya muncul saat balok bergerak dan arahnya <strong>selalu berlawanan</strong> dengan arah gerak. Besarnya <strong>f<sub>k</sub> = μ &times; N</strong> = ${mu.toFixed(2)} &times; ${(m * G).toFixed(1)} N = <strong>${(mu * m * G).toFixed(1)} N</strong>.${fromData}</p>`;
-    }
-  },
-  {
-    id: 'tegangan_tali',
-    title: 'Gaya Tegangan Tali (T)',
-    formula: 'T = m⋅g⋅cosθ + m⋅v²/L',
-    theory: 'Gaya tarik sepanjang tali. Saat berayun, tali menahan berat sekaligus "membelokkan" bandul.',
-    instruction: 'untuk menarik bandul ke samping. Lepaskan dan perhatikan T saat bandul lewat titik terendah.',
-    scaffolding: {
-      stage1: 'Tahap 1 (Bantuan Penuh): Cubit bandul oranye, tarik ke samping (θ ≥ 15°), lalu lepaskan. Tunggu satu ayunan penuh.',
-      stage2: 'Tahap 2 (Pemantik): Perhatikan panah biru T. Di titik terendah T lebih besar dari w, di titik terjauh lebih kecil. Kenapa?',
-      stage3: 'Tahap 3 (Mandiri): Ubah massa (m), lalu ayunkan dari sudut yang sama. Apakah periodenya berubah? Bagaimana dengan T maks?'
-    },
-    getConclusion: () => {
-      const { m } = labSim.params;
-      const last = lastTrialOf(1);
-      const fromData = last
-        ? ` Pada percobaanmu ke-${last.no} (θ₀ = ${last.data.theta0Deg.toFixed(0)}°), T maksimum terukur <strong>${last.data.tMaxUkur.toFixed(1)} N</strong>, lebih besar dari w = ${last.data.w.toFixed(1)} N. Periodenya ${last.data.periodUkur.toFixed(2)} s dan tidak bergantung pada massa.`
-        : '';
-      return `<p><strong>Kesimpulan:</strong> Saat bandul berayun, <strong>T = m·g·cosθ + m·v²/L</strong>. Di titik terjauh (v = 0), T = m·g·cosθ <strong>lebih kecil</strong> dari w. Di titik terendah, v paling besar sehingga T <strong>paling besar</strong>: T<sub>maks</sub> = m·g(3 − 2cosθ₀). Dengan m = ${m.toFixed(1)} kg, berat w = ${(m * G).toFixed(1)} N.${fromData}</p>`;
-    }
-  },
-  {
-    id: 'pegas',
-    title: 'Gaya Pegas (F)',
-    formula: 'F = −k ⋅ Δx',
-    theory: 'Gaya pemulih pada benda elastis yang berarah menuju posisi setimbang.',
-    instruction: 'untuk meregangkan pegas dari titik setimbang. Lepaskan untuk mengamati gaya pemulih.',
-    scaffolding: {
-      stage1: 'Tahap 1 (Bantuan Penuh): Cubit (pinch) balok hijau dan tarik menjauhi titik pusat. Perhatikan tanda negatif pada F = −k·Δx.',
-      stage2: 'Tahap 2 (Pemantik): Mengapa arah panah F selalu menunjuk kembali ke titik tengah meskipun balok ditarik ke kanan atau kiri?',
-      stage3: 'Tahap 3 (Mandiri): Ubah konstanta pegas (k), lalu tarik dan lepas dari simpangan yang sama. Bandingkan periode getarannya di tabel.'
-    },
-    getConclusion: () => {
-      const { k } = labSim.params;
-      const last = lastTrialOf(2);
-      const fromData = last
-        ? ` Pada percobaanmu ke-${last.no} (k = ${last.data.k.toFixed(0)} N/m, Δx = ${Math.abs(last.data.x0).toFixed(2)} m), gaya pemulih maksimumnya ${last.data.fMax.toFixed(1)} N dan periode getarannya <strong>${last.data.periodUkur.toFixed(2)} s</strong>.`
-        : '';
-      return `<p><strong>Kesimpulan:</strong> Gaya pegas adalah gaya pemulih yang <strong>selalu berlawanan arah</strong> dengan simpangan (Δx): <strong>F = −k &times; Δx</strong>. Dengan k = ${k.toFixed(1)} N/m, makin jauh pegas ditarik, makin besar gaya yang menariknya kembali. Makin besar k, makin cepat getarannya.${fromData}</p>`;
-    }
-  }
-];
-
-// --- Soal Evaluasi Individu (Pre-Test & Post-Test) ---
-const evaluationQuestions = [
-  {
-    id: 'q1',
-    text: '1. Ketika balok bergerak ke kanan di atas permukaan kasar, ke mana arah gaya gesek kinetis (f_k)?',
-    options: ['Ke kanan (searah gerak)', 'Ke kiri (berlawanan arah gerak)', 'Ke atas (tegak lurus bidang)'],
-    answer: 1
-  },
-  {
-    id: 'q2',
-    text: '2. Sebuah bandul berayun bebas. Di posisi mana tegangan tali (T) paling besar?',
-    options: [
-      'Di titik terjauh, saat bandul sesaat berhenti',
-      'Di titik terendah, saat kecepatan bandul paling besar',
-      'Sama besar di semua posisi'
-    ],
-    answer: 1
-  },
-  {
-    id: 'q3',
-    text: '3. Arti tanda negatif (−) pada rumus Hukum Hooke F = −k · Δx adalah...',
-    options: [
-      'Arah gaya pemulih berlawanan dengan arah simpangan',
-      'Konstanta pegas selalu bernilai negatif',
-      'Massa benda berkurang saat pegas ditarik'
-    ],
-    answer: 0
-  }
-];
-
-// --- State Variables ---
-let currentModuleIndex = 0;
-let labSim = null; // simulasi fisika (labPhysics.js)
-const trialsByModule = { 0: [], 1: [], 2: [] };
-
-let camera = null;
-let hands = null;
-const gestureML = new GestureMLClassifier();
-
-// Gesture & ML State
-let stableFingerCount = 0;
-let fingerCountFrames = 0;
-const STABLE_FRAMES_REQUIRED = 40;
-let latestLandmarks = null;
-let latestMLResult = { label: 'tidak_tepat', confidence: 0, latencyMs: 0 };
+// ======================================================================
+// Konstanta
+// ======================================================================
+const USER_KEY = 'labvirtual.user';
+const SESSIONS_KEY = 'labvirtual.sessions';
+const IS_RESEARCHER = new URLSearchParams(location.search).has('peneliti');
+const CAMERA_STEPS = new Set(['carapakai', 'contoh', 'praktik']);
+const DEFAULT_PARAMS = { mu: 0.3, m: 5, k: 20 };
 
 // Deteksi cubitan: jarak ibu jari–telunjuk dibagi ukuran tangan,
 // dengan histeresis supaya cubitan tidak "lepas sendiri" karena getaran.
 const PINCH_ON_RATIO = 0.33;
 const PINCH_OFF_RATIO = 0.5;
-const OPEN_HAND_RATIO = 0.7; // jari baru dihitung bila tangan jelas terbuka
 const PINCH_SMOOTHING = 0.55;
+const FIST_FRAMES_REQUIRED = 30;
 
-// Pinch & Scaffolding State
+// Syarat percobaan dianggap memenuhi misi
+const GOAL = { minLaunchSpeed: 0.5, minPendulumDeg: 15, minSpringDx: 0.3 };
+
+// ======================================================================
+// State
+// ======================================================================
+let user = loadJSON(USER_KEY, null);
+let lessonIdx = 0;
+let stepIdx = 0;
+let introSlide = 0;
+let session = null;
+
+let labSim = null;
+const gestureML = new GestureMLClassifier();
+let camera = null;
+let hands = null;
+let cameraState = 'off'; // off | loading | on | error
+
+// Mode input tangan: 'off' (langkah bacaan), 'practice' (latihan & praktik), 'demo'
+let inputMode = 'off';
+
+// Status tangan
+let latestLandmarks = null;
+let latestMLResult = { label: 'tidak_tepat', confidence: 0, latencyMs: 0 };
 let isPinching = false;
-let smoothPinch = null;
-let lastPinchY = 0;
 let isDraggingBlock = false;
 let isAdjustingParam = false;
-let paramAdjustFeedback = '';
-
-let scaffoldingStage = 1; // 1: Bantuan Penuh, 2: Pemantik, 3: Mandiri + Kesimpulan
-let activeMisconception = '';
+let paramChangedDuringPinch = false;
+let smoothPinch = null;
+let lastPinchY = 0;
+let fistFrames = 0;
+let handFrames = 0;
 let lastLogTime = 0;
-let experimentStartTime = Date.now();
-let lastAvgFps = 0;
-let lastPhysicsSummary = '';
-
-// Target percobaan nyata per modul (untuk naik tahap Scaffolding)
-const GOAL_LIMITS = {
-  MIN_LAUNCH_SPEED: 0.5, // m/s
-  MIN_PENDULUM_DEG: 15,
-  MIN_SPRING_DX: 0.3 // m
-};
-
-let moduleGoals = {
-  0: { actionDone: false, paramChanged: false, actionText: 'Luncurkan balok sampai berhenti (v₀ ≥ 0.5 m/s)', paramText: 'Ubah koef. gesek (μ)' },
-  1: { actionDone: false, paramChanged: false, actionText: 'Ayunkan bandul (θ ≥ 15°) satu ayunan penuh', paramText: 'Ubah massa (m)' },
-  2: { actionDone: false, paramChanged: false, actionText: 'Tarik pegas (|Δx| ≥ 0.3 m) lalu lepas', paramText: 'Ubah konstanta (k)' }
-};
-
-// Evaluation State (Individu)
-let participantId = 'Siswa-01';
-let evalMode = 'pre';
-let preTestScore = null;
-let postTestScore = null;
-
-// --- DOM Elements ---
-const matterContainer = document.getElementById('matter-container');
-const btnStartCamera = document.getElementById('btn-start-camera');
-const startOverlay = document.getElementById('start-overlay');
-const participantInput = document.getElementById('participant-id-input');
-const participantBadge = document.getElementById('participant-badge');
-const videoElement = document.getElementById('input-video');
-const canvasElement = document.getElementById('output-canvas');
-const canvasCtx = canvasElement?.getContext('2d');
-
-const modCounter = document.getElementById('module-counter');
-const modTitle = document.getElementById('module-title');
-const modFormula = document.getElementById('module-formula');
-const modTheory = document.getElementById('module-theory');
-const modInstruct = document.getElementById('interaction-instruction');
-const paramInstruct = document.getElementById('param-instruction');
-
-const camStatus = document.getElementById('cam-status');
-const gestureIntent = document.getElementById('gesture-intent');
-const physicsDataContainer = document.getElementById('physics-data-container');
-const liveObsBody = document.getElementById('live-obs-body');
-const obsHead = document.getElementById('live-obs-head');
-
-// ML & Dataset Elements
-const mlStatus = document.getElementById('ml-status');
-const mlClass = document.getElementById('ml-class');
-const mlConfidence = document.getElementById('ml-confidence');
-const mlFps = document.getElementById('ml-fps');
-const datasetCountEl = document.getElementById('dataset-count');
-
-// Scaffolding Elements
-const scaffoldingStageBadge = document.getElementById('scaffolding-stage-badge');
-const scaffoldingProgressBar = document.getElementById('scaffolding-progress-bar');
-const scaffoldingGuideText = document.getElementById('scaffolding-guide-text');
-const scaffoldingTargetsEl = document.getElementById('scaffolding-targets');
-const misconceptionAlert = document.getElementById('misconception-alert');
-const conclusionTextEl = document.getElementById('conclusion-text');
-
-// Evaluation Modal Elements
-const evalModal = document.getElementById('eval-modal');
-const btnOpenEval = document.getElementById('btn-open-eval');
-const btnCloseEval = document.getElementById('btn-close-eval');
-const btnModePre = document.getElementById('btn-mode-pre');
-const btnModePost = document.getElementById('btn-mode-post');
-const evalQuestionsContainer = document.getElementById('eval-questions-container');
-const btnSubmitEval = document.getElementById('btn-submit-eval');
-const evalScoreResult = document.getElementById('eval-score-result');
-
 let lastFrameTime = Date.now();
 let fpsArray = [];
+let lastAvgFps = 0;
 
-// --- Initialization ---
+// Langkah "Cara Pakai"
+let checklist = null;
+// Langkah "Contoh"
+let demo = { token: 0, phase: -1, result: null, waiting: null };
+// Langkah "Praktik"
+let missions = null;
+
+// ======================================================================
+// Elemen DOM
+// ======================================================================
+const $ = (id) => document.getElementById(id);
+const arContainer = $('ar-container');
+const matterContainer = $('matter-container');
+const videoElement = $('input-video');
+const canvasElement = $('output-canvas');
+const canvasCtx = canvasElement.getContext('2d');
+
+const screenHome = $('screen-home');
+const screenLesson = $('screen-lesson');
+const loginCard = $('login-card');
+const modulePicker = $('module-picker');
+const moduleCards = $('module-cards');
+const helloText = $('hello-text');
+
+const lessonTitle = $('lesson-title');
+const stepper = $('stepper');
+const readingLayer = $('reading-layer');
+const readingCard = $('reading-card');
+const cameraPanel = $('camera-panel');
+const dataPanel = $('data-panel');
+const hintToast = $('hint-toast');
+const gesturePill = $('gesture-pill');
+const gestureIntent = $('gesture-intent');
+const btnPrev = $('btn-prev');
+const btnNext = $('btn-next');
+
+// ======================================================================
+// Inisialisasi
+// ======================================================================
 document.addEventListener('DOMContentLoaded', async () => {
-  btnStartCamera.addEventListener('click', initCamera);
-  participantInput?.addEventListener('input', () => {
-    participantId = (participantInput.value || 'Siswa-01').trim() || 'Siswa-01';
-    if (participantBadge) participantBadge.textContent = `Peserta: ${participantId}`;
-  });
-  setupResearcherButtons();
-  setupEvaluationModal();
-  initLab();
-  renderCurrentModule();
+  labSim = new LabSimulation(matterContainer, { onTrial: onTrialComplete });
 
-  // Inisialisasi & latih model awal TensorFlow.js di browser
+  window.addEventListener('resize', () => {
+    labSim.resize();
+    canvasElement.width = window.innerWidth;
+    canvasElement.height = window.innerHeight;
+  });
+
+  setupHome();
+  setupLessonNav();
+  setupResearcherPanel();
+  showHome();
+  setInterval(tick, 100);
+
   try {
     const metrics = await gestureML.init();
-    if (mlStatus) {
-      mlStatus.textContent = `TF.js Siap (Akurasi ${metrics.accuracy}%)`;
-      mlStatus.style.color = '#10B981';
-    }
+    setText('ml-status', `TF.js Siap (Akurasi ${metrics.accuracy}%)`, '#10B981');
   } catch (err) {
     console.error('Gagal memuat TensorFlow.js:', err);
-    if (mlStatus) {
-      mlStatus.textContent = 'Gagal Memuat TF.js';
-      mlStatus.style.color = '#EF4444';
-    }
+    setText('ml-status', 'Gagal Memuat TF.js', '#EF4444');
   }
 });
 
-function setupResearcherButtons() {
-  const btnRecValid = document.getElementById('btn-rec-valid');
-  const btnRecInvalid = document.getElementById('btn-rec-invalid');
-  const btnRetrain = document.getElementById('btn-retrain-ml');
-  const btnExportCsv = document.getElementById('btn-export-csv');
-  const btnExportJson = document.getElementById('btn-export-json');
-
-  const updateDatasetCounter = () => {
-    if (datasetCountEl) {
-      datasetCountEl.textContent = `${gestureML.userDataset.length} sampel | ${gestureML.experimentLogs.length} log`;
+// ======================================================================
+// Beranda: akun sederhana + pilih materi
+// ======================================================================
+function setupHome() {
+  $('btn-login').addEventListener('click', () => {
+    const name = $('input-name').value.trim();
+    const kelas = $('input-class').value.trim();
+    if (!name) {
+      $('input-name').focus();
+      return;
     }
-  };
+    user = { name, kelas };
+    saveJSON(USER_KEY, user);
+    showHome();
+  });
+  $('input-class').addEventListener('keydown', (e) => e.key === 'Enter' && $('btn-login').click());
 
-  btnRecValid?.addEventListener('click', () => {
-    if (!latestLandmarks) return alert('Tangan belum terdeteksi kamera.');
-    gestureML.addUserGestureSample(latestLandmarks, 'tepat', {
-      participantId,
-      moduleName: learningModules[currentModuleIndex].title,
-      gestureTag: 'manual_tepat'
-    });
-    updateDatasetCounter();
+  $('btn-logout').addEventListener('click', () => {
+    user = null;
+    localStorage.removeItem(USER_KEY);
+    $('input-name').value = '';
+    $('input-class').value = '';
+    showHome();
   });
 
-  btnRecInvalid?.addEventListener('click', () => {
-    if (!latestLandmarks) return alert('Tangan belum terdeteksi kamera.');
-    gestureML.addUserGestureSample(latestLandmarks, 'tidak_tepat', {
-      participantId,
-      moduleName: learningModules[currentModuleIndex].title,
-      gestureTag: 'manual_tidak_tepat'
-    });
-    updateDatasetCounter();
-  });
-
-  btnRetrain?.addEventListener('click', async () => {
-    if (gestureML.userDataset.length === 0) {
-      return alert('Belum ada sampel percobaan. Gunakan tombol + Tepat / + Tdk Tepat atau lakukan interaksi kamera terlebih dahulu.');
-    }
-    btnRetrain.disabled = true;
-    try {
-      if (mlStatus) {
-        mlStatus.textContent = 'Melatih Ulang TF.js...';
-        mlStatus.style.color = '#F59E0B';
-      }
-      const res = await gestureML.retrainFromUserDataset((ep, total, m) => {
-        if (mlStatus) mlStatus.textContent = `Epoch ${ep}/${total} (${m.accuracy}%)`;
-      });
-      if (res.ok && mlStatus) {
-        mlStatus.textContent = res.pureRealTime
-          ? `TF.js 100% Real-Time (${res.metrics.accuracy}%)`
-          : `TF.js Terlatih (${res.metrics.accuracy}%)`;
-        mlStatus.style.color = '#10B981';
-      }
-    } finally {
-      btnRetrain.disabled = false;
-    }
-  });
-
-  btnExportCsv?.addEventListener('click', () => {
-    downloadFile(`dataset_gestur_${participantId}.csv`, gestureML.exportGestureDatasetCSV(), 'text/csv');
-    downloadFile(`log_percobaan_${participantId}.csv`, gestureML.exportExperimentLogsCSV(), 'text/csv');
-    downloadFile(`data_pengamatan_realtime_${participantId}.csv`, gestureML.exportObservationsCSV(), 'text/csv');
-  });
-
-  btnExportJson?.addEventListener('click', () => {
-    downloadFile(`dataset_lengkap_${participantId}.json`, gestureML.exportAllDatasetsJSON(), 'application/json');
+  moduleCards.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-lesson]');
+    if (card) startLesson(Number(card.dataset.lesson));
   });
 }
 
-function downloadFile(filename, content, mimeType) {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+function showHome() {
+  stopDemo();
+  inputMode = 'off';
+  arContainer.classList.add('hidden');
+  screenLesson.classList.add('hidden');
+  screenHome.classList.remove('hidden');
 
-function setupEvaluationModal() {
-  const renderQuestions = () => {
-    if (!evalQuestionsContainer) return;
-    evalQuestionsContainer.innerHTML = evaluationQuestions
-      .map(
-        (q) => `
-      <div class="eval-q-item">
-        <p>${q.text}</p>
-        ${q.options
-          .map(
-            (opt, idx) => `
-          <label class="eval-opt">
-            <input type="radio" name="${q.id}" value="${idx}" />
-            <span>${opt}</span>
-          </label>
-        `
-          )
-          .join('')}
-      </div>
-    `
-      )
-      .join('');
-  };
-
-  btnOpenEval?.addEventListener('click', () => {
-    renderQuestions();
-    evalModal?.classList.remove('hidden');
-  });
-  btnCloseEval?.addEventListener('click', () => evalModal?.classList.add('hidden'));
-
-  btnModePre?.addEventListener('click', () => {
-    evalMode = 'pre';
-    btnModePre.classList.add('active');
-    btnModePost?.classList.remove('active');
-    if (evalScoreResult) evalScoreResult.textContent = preTestScore !== null ? `Skor Pre-Test: ${preTestScore}%` : '';
-  });
-
-  btnModePost?.addEventListener('click', () => {
-    evalMode = 'post';
-    btnModePost.classList.add('active');
-    btnModePre?.classList.remove('active');
-    if (evalScoreResult) evalScoreResult.textContent = postTestScore !== null ? `Skor Post-Test: ${postTestScore}%` : '';
-  });
-
-  btnSubmitEval?.addEventListener('click', () => {
-    let correct = 0;
-    evaluationQuestions.forEach((q) => {
-      const checked = document.querySelector(`input[name="${q.id}"]:checked`);
-      if (checked && Number(checked.value) === q.answer) correct++;
-    });
-    const score = Math.round((correct / evaluationQuestions.length) * 100);
-    if (evalMode === 'pre') preTestScore = score;
-    else postTestScore = score;
-
-    if (evalScoreResult) {
-      evalScoreResult.textContent = `Skor ${evalMode === 'pre' ? 'Pre-Test' : 'Post-Test'} (${participantId}): ${score}%`;
-    }
-
-    gestureML.addExperimentLog({
-      participantId,
-      moduleName: learningModules[currentModuleIndex].title,
-      scaffoldingStage,
-      gestureLabel: latestMLResult.label,
-      gestureConfidence: latestMLResult.confidence,
-      latencyMs: latestMLResult.latencyMs,
-      fps: lastAvgFps,
-      physicsSummary: lastPhysicsSummary,
-      misconception: activeMisconception || '-',
-      preTestScore,
-      postTestScore
-    });
-
-    if (datasetCountEl) {
-      datasetCountEl.textContent = `${gestureML.userDataset.length} sampel | ${gestureML.experimentLogs.length} log`;
-    }
-  });
-}
-
-function renderCurrentModule() {
-  const mod = learningModules[currentModuleIndex];
-  modCounter.textContent = `Modul ${currentModuleIndex + 1}/${learningModules.length}`;
-  modTitle.innerHTML = mod.title;
-  modFormula.innerHTML = mod.formula;
-  modTheory.innerHTML = mod.theory;
-  modInstruct.innerHTML = `<strong>Pinch (Cubit)</strong> ${mod.instruction}`;
-
-  if (paramInstruct) {
-    if (currentModuleIndex === 0) {
-      paramInstruct.innerHTML = `<strong>Pinch ruang kosong &amp; geser &uarr;&darr;</strong> untuk ubah Koef. Gesek &mu; (0.05 - 1.0).`;
-    } else if (currentModuleIndex === 1) {
-      paramInstruct.innerHTML = `<strong>Pinch ruang kosong &amp; geser &uarr;&darr;</strong> untuk ubah Massa (1.0 - 50.0 kg).`;
-    } else if (currentModuleIndex === 2) {
-      paramInstruct.innerHTML = `<strong>Pinch ruang kosong &amp; geser &uarr;&darr;</strong> untuk ubah Konstanta Pegas k (5.0 - 100.0 N/m).`;
-    }
-  }
-
-  // Reset scaffolding progression & target percobaan saat ganti modul
-  scaffoldingStage = 1;
-  activeMisconception = '';
-  experimentStartTime = Date.now();
-  if (labSim && labSim.moduleIndex !== currentModuleIndex) labSim.setModule(currentModuleIndex);
-  renderObsTable();
-  if (moduleGoals[currentModuleIndex]) {
-    moduleGoals[currentModuleIndex].actionDone = false;
-    moduleGoals[currentModuleIndex].paramChanged = false;
-  }
-  updateScaffoldingUI();
-}
-
-function evaluateGoalStage() {
-  const g = moduleGoals[currentModuleIndex];
-  if (!g) return;
-  const nextStage = g.actionDone && g.paramChanged ? 3 : g.actionDone ? 2 : 1;
-  if (nextStage !== scaffoldingStage) {
-    scaffoldingStage = nextStage;
-    updateScaffoldingUI();
-  }
-}
-
-const OBS_HEADERS = {
-  0: ['#', 'μ ; v₀', 'd ukur', 'd teori', 'Selisih'],
-  1: ['#', 'θ₀ ; m', 'T maks ukur', 'T maks teori', 'Selisih'],
-  2: ['#', 'k ; Δx', 'Periode ukur', 'Periode teori', 'Selisih']
-};
-
-function lastTrialOf(moduleIndex) {
-  const list = trialsByModule[moduleIndex].filter((t) => t.valid);
-  return list[list.length - 1] || null;
-}
-
-function renderObsTable() {
-  if (obsHead) {
-    obsHead.innerHTML = `<tr>${OBS_HEADERS[currentModuleIndex].map((h) => `<th>${h}</th>`).join('')}</tr>`;
-  }
-  if (!liveObsBody) return;
-  const recent = trialsByModule[currentModuleIndex].slice(-5).reverse();
-  if (recent.length === 0) {
-    liveObsBody.innerHTML = '<tr><td colspan="5" class="obs-empty">Belum ada percobaan. Cubit benda, lalu lepaskan.</td></tr>';
+  if (!user) {
+    loginCard.classList.remove('hidden');
+    modulePicker.classList.add('hidden');
     return;
   }
-  liveObsBody.innerHTML = recent
-    .map((r) => {
-      const err = r.errorPct == null ? r.status : `${r.errorPct.toFixed(1)}%`;
-      const title = [r.status, r.note].filter(Boolean).join(' · ');
-      return `<tr title="${title}" class="${r.valid ? '' : 'obs-invalid'}"><td>${r.no}</td><td>${r.paramText}</td><td>${r.measuredText}</td><td>${r.theoryText}</td><td>${err}</td></tr>`;
-    })
+  loginCard.classList.add('hidden');
+  modulePicker.classList.remove('hidden');
+  helloText.textContent = `Halo, ${user.name.split(' ')[0]}! 👋`;
+
+  const mine = loadJSON(SESSIONS_KEY, []).filter((s) => s.nama === user.name && s.kelas === user.kelas);
+  moduleCards.innerHTML = LESSONS.map((l, i) => {
+    const done = mine.filter((s) => s.materi === l.title);
+    const best = done.length ? Math.max(...done.map((s) => s.skorAkhir ?? 0)) : null;
+    const status = done.length
+      ? `<span class="badge done"><i class="ph ph-check-circle"></i> Selesai · kuis akhir ${best}/${l.quiz.length}</span>`
+      : '<span class="badge">Belum dimulai</span>';
+    return `
+      <button class="module-card" data-lesson="${i}" style="--accent:${l.color}">
+        <div class="mc-icon"><i class="ph ${l.icon}"></i></div>
+        <div class="mc-num">Materi ${i + 1}</div>
+        <h3>${l.title}</h3>
+        <p>${l.tagline}</p>
+        ${status}
+        <span class="mc-go">${done.length ? 'Ulangi' : 'Mulai'} <i class="ph ph-arrow-right"></i></span>
+      </button>`;
+  }).join('');
+}
+
+// ======================================================================
+// Alur pelajaran (7 langkah)
+// ======================================================================
+function startLesson(idx) {
+  lessonIdx = idx;
+  stepIdx = 0;
+  introSlide = 0;
+  const lesson = LESSONS[idx];
+  session = {
+    id: `${Date.now()}`,
+    nama: user.name,
+    kelas: user.kelas,
+    materi: lesson.title,
+    mulai: new Date().toISOString(),
+    stepMs: {},
+    stepEnteredAt: Date.now(),
+    pre: { answers: [], submitted: false, score: null },
+    post: { answers: [], submitted: false, score: null },
+    finishPhase: 'post',
+    trials: [],
+    saved: false
+  };
+  Object.assign(labSim.params, DEFAULT_PARAMS);
+  labSim.setModule(idx);
+
+  screenHome.classList.add('hidden');
+  screenLesson.classList.remove('hidden');
+  lessonTitle.innerHTML = `<i class="ph ${lesson.icon}" style="color:${lesson.color}"></i> ${lesson.title}`;
+  enterStep();
+}
+
+function goStep(next) {
+  if (next < 0 || next >= STEPS.length) return;
+  const now = Date.now();
+  const id = STEPS[stepIdx].id;
+  session.stepMs[id] = (session.stepMs[id] || 0) + (now - session.stepEnteredAt);
+  session.stepEnteredAt = now;
+  stopDemo();
+  stepIdx = next;
+  enterStep();
+}
+
+function enterStep() {
+  const step = STEPS[stepIdx].id;
+  const isCam = CAMERA_STEPS.has(step);
+
+  stepper.innerHTML = STEPS.map(
+    (s, i) =>
+      `<li class="${i < stepIdx ? 'done' : i === stepIdx ? 'current' : ''}"><span class="dot">${i < stepIdx ? '<i class="ph ph-check"></i>' : i + 1}</span><span class="lbl">${s.label}</span></li>`
+  ).join('');
+
+  endPinch(true);
+  arContainer.classList.toggle('hidden', !isCam);
+  readingLayer.classList.toggle('hidden', isCam);
+  cameraPanel.classList.toggle('hidden', !isCam);
+  gesturePill.classList.toggle('hidden', !isCam || step === 'contoh');
+  dataPanel.classList.add('hidden');
+  hintToast.classList.add('hidden');
+  screenLesson.classList.toggle('cam-mode', isCam);
+  inputMode = 'off';
+  labSim.setHand(null);
+
+  if (step === 'kenalan') renderIntro();
+  else if (step === 'rumus') renderFormula();
+  else if (step === 'kuisawal') renderQuiz('pre');
+  else if (step === 'selesai') {
+    if (session.finishPhase === 'summary') renderSummary();
+    else renderQuiz('post');
+  } else if (step === 'carapakai') {
+    labSim.setModule(lessonIdx);
+    checklist = { hand: false, pinch: false, grab: false, fist: false };
+    inputMode = 'practice';
+    ensureCamera();
+    renderGesturePractice();
+  } else if (step === 'contoh') {
+    renderDemoPanel();
+    runDemo();
+  } else if (step === 'praktik') {
+    labSim.setModule(lessonIdx);
+    labSim.trialNo[lessonIdx] = 0;
+    session.trials = [];
+    missions = { done: [false, false, false], firstParam: null };
+    inputMode = 'practice';
+    ensureCamera();
+    renderPracticePanel();
+    dataPanel.classList.remove('hidden');
+    renderDataPanel(true);
+  }
+  updateNav();
+}
+
+function setupLessonNav() {
+  btnNext.addEventListener('click', () => {
+    const step = STEPS[stepIdx].id;
+    const lesson = LESSONS[lessonIdx];
+    if (step === 'kenalan' && introSlide < lesson.intro.length - 1) {
+      introSlide++;
+      renderIntro();
+      return updateNav();
+    }
+    if (step === 'selesai') {
+      if (session.finishPhase === 'post') {
+        session.finishPhase = 'summary';
+        renderSummary();
+        return updateNav();
+      }
+      return showHome();
+    }
+    goStep(stepIdx + 1);
+  });
+
+  btnPrev.addEventListener('click', () => {
+    const step = STEPS[stepIdx].id;
+    if (step === 'kenalan' && introSlide > 0) {
+      introSlide--;
+      renderIntro();
+      return updateNav();
+    }
+    if (step === 'selesai' && session.finishPhase === 'summary') {
+      session.finishPhase = 'post';
+      renderQuiz('post');
+      return updateNav();
+    }
+    if (stepIdx === 1) introSlide = LESSONS[lessonIdx].intro.length - 1;
+    goStep(stepIdx - 1);
+  });
+
+  $('btn-home').addEventListener('click', () => {
+    const hasProgress = session && !session.saved && (session.trials.length > 0 || session.pre.submitted);
+    if (hasProgress && !confirm('Keluar ke menu? Progres materi ini belum tersimpan.')) return;
+    showHome();
+  });
+
+  // Delegasi klik di dalam kartu & panel
+  readingCard.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-submit-quiz')) submitQuiz();
+  });
+  readingCard.addEventListener('change', (e) => {
+    if (e.target.matches('.quiz-opt input')) onQuizAnswer(e.target);
+  });
+  readingCard.addEventListener('input', (e) => {
+    if (e.target.matches('.calc-box input[type=range]')) updateCalc();
+  });
+  cameraPanel.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-replay')) runDemo();
+    if (e.target.closest('#btn-skip-practice')) {
+      checklist = { hand: true, pinch: true, grab: true, fist: true };
+      renderGesturePractice();
+      updateNav();
+    }
+  });
+}
+
+function canGoNext() {
+  const step = STEPS[stepIdx].id;
+  if (IS_RESEARCHER && step !== 'selesai') return true; // peneliti boleh melompati langkah
+  if (step === 'carapakai') return Object.values(checklist).every(Boolean);
+  if (step === 'contoh') return !!demo.result;
+  if (step === 'kuisawal') return session.pre.submitted;
+  if (step === 'praktik') return missions.done.every(Boolean);
+  if (step === 'selesai') return session.finishPhase === 'summary' || session.post.submitted;
+  return true;
+}
+
+function updateNav() {
+  const step = STEPS[stepIdx].id;
+  btnPrev.classList.toggle('invisible', stepIdx === 0 && introSlide === 0);
+  btnNext.disabled = !canGoNext();
+  let label = 'Lanjut';
+  if (step === 'praktik') label = 'Lanjut ke Kuis Akhir';
+  if (step === 'kuisawal') label = 'Mulai Praktik';
+  if (step === 'selesai') label = session.finishPhase === 'summary' ? 'Kembali ke Menu' : 'Lihat Hasil Belajarku';
+  btnNext.innerHTML = `${label} <i class="ph ph-arrow-right"></i>`;
+}
+
+// ---------------------------------------------------------------- 1. Kenalan
+function renderIntro() {
+  const lesson = LESSONS[lessonIdx];
+  const s = lesson.intro[introSlide];
+  readingCard.className = 'card reading-card narrow';
+  readingCard.innerHTML = `
+    <div class="slide" style="--accent:${lesson.color}">
+      <div class="slide-icon"><i class="ph ${s.icon}"></i></div>
+      <div class="eyebrow">Kenalan · ${introSlide + 1} dari ${lesson.intro.length}</div>
+      <h2>${s.title}</h2>
+      <p class="slide-text">${s.text}</p>
+      <div class="dots">${lesson.intro.map((_, i) => `<span class="${i === introSlide ? 'on' : ''}"></span>`).join('')}</div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- 3. Rumus
+function renderFormula() {
+  const lesson = LESSONS[lessonIdx];
+  const f = lesson.formula;
+  readingCard.className = 'card reading-card wide';
+  readingCard.innerHTML = `
+    <div class="eyebrow">Belajar Rumus</div>
+    <h2>Rumus ${lesson.title}, langkah demi langkah</h2>
+    <div class="formula-steps">
+      ${f.parts
+        .map(
+          (p, i) => `
+        <div class="fstep" style="--accent:${lesson.color}">
+          <div class="fnum">${i + 1}</div>
+          <h3>${p.title}</h3>
+          <div class="feq">${p.eq}</div>
+          <p>${p.text}</p>
+        </div>`
+        )
+        .join('')}
+    </div>
+    <div class="formula-bottom">
+      <div class="example-box">
+        <h3><i class="ph ph-pencil-simple-line"></i> Contoh hitungan</h3>
+        <p>${f.example}</p>
+      </div>
+      <div class="calc-box">
+        <h3><i class="ph ph-sliders-horizontal"></i> Coba sendiri</h3>
+        ${f.sliders
+          .map(
+            (s) => `
+          <label class="slider-row">
+            <span>${s.label}</span>
+            <input type="range" data-key="${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.value}" />
+            <b data-val="${s.key}"></b>
+          </label>`
+          )
+          .join('')}
+        <div class="calc-out" id="calc-out"></div>
+      </div>
+    </div>`;
+  updateCalc();
+}
+
+function updateCalc() {
+  const f = LESSONS[lessonIdx].formula;
+  const vals = {};
+  for (const s of f.sliders) {
+    const input = readingCard.querySelector(`input[data-key="${s.key}"]`);
+    vals[s.key] = Number(input.value);
+    const decimals = s.step < 0.1 ? 2 : s.step < 1 ? 1 : 0;
+    readingCard.querySelector(`[data-val="${s.key}"]`).textContent = `${fmt(vals[s.key], decimals)} ${s.unit}`;
+  }
+  $('calc-out').innerHTML = f
+    .compute(vals)
+    .map(([k, v]) => `<div class="calc-row"><span>${k}</span><strong>${v}</strong></div>`)
     .join('');
 }
 
+// ------------------------------------------------------- 5 & 7. Kuis
+function renderQuiz(phase) {
+  const lesson = LESSONS[lessonIdx];
+  const st = session[phase];
+  const isPost = phase === 'post';
+  readingCard.className = 'card reading-card';
+
+  const allAnswered = lesson.quiz.every((_, i) => st.answers[i] != null);
+  let footer;
+  if (!st.submitted) {
+    footer = `<button id="btn-submit-quiz" class="btn-primary" ${allAnswered ? '' : 'disabled'}>Kirim Jawaban</button>`;
+  } else if (!isPost) {
+    footer = `<div class="quiz-result">Kamu menjawab benar <b>${st.score} dari ${lesson.quiz.length}</b> soal. Tidak apa-apa kalau belum semua benar. Setelah praktik, kamu akan mengerjakan soal yang sama lagi.</div>`;
+  } else {
+    const diff = st.score - (session.pre.score ?? 0);
+    footer = `<div class="quiz-result">Kamu menjawab benar <b>${st.score} dari ${lesson.quiz.length}</b> soal${
+      diff > 0 ? `, naik ${diff} soal dari kuis awal. Mantap! 🎉` : '.'
+    } Baca penjelasan di setiap soal, lalu tekan <b>Lihat Hasil Belajarku</b>.</div>`;
+  }
+
+  readingCard.innerHTML = `
+    <div class="eyebrow">${isPost ? 'Kuis Akhir' : 'Kuis Awal'}</div>
+    <h2>${isPost ? 'Sekarang, coba lagi soal yang sama' : 'Sebelum praktik, jawab 3 soal singkat ini'}</h2>
+    <p class="muted">${
+      isPost
+        ? 'Gunakan apa yang kamu lihat sendiri di lab tadi.'
+        : 'Jawab sesuai pemahamanmu sekarang. Skor ini tidak memengaruhi nilai, hanya untuk melihat perkembanganmu.'
+    }</p>
+    <div class="quiz-list">
+      ${lesson.quiz
+        .map((q, qi) => {
+          const chosen = st.answers[qi];
+          const reveal = st.submitted && isPost;
+          return `
+          <div class="quiz-q ${reveal ? (chosen === q.answer ? 'right' : 'wrong') : ''}">
+            <p><b>${qi + 1}.</b> ${q.q}</p>
+            ${q.options
+              .map(
+                (o, oi) => `
+              <label class="quiz-opt ${reveal && oi === q.answer ? 'is-answer' : ''}">
+                <input type="radio" name="q${qi}" value="${oi}" data-q="${qi}" ${chosen === oi ? 'checked' : ''} ${st.submitted ? 'disabled' : ''}/>
+                <span>${o}</span>
+              </label>`
+              )
+              .join('')}
+            ${reveal ? `<div class="why"><i class="ph ph-lightbulb"></i> ${q.why}</div>` : ''}
+          </div>`;
+        })
+        .join('')}
+    </div>
+    <div class="quiz-footer">${footer}</div>`;
+}
+
+function quizPhase() {
+  return STEPS[stepIdx].id === 'kuisawal' ? 'pre' : 'post';
+}
+
+function onQuizAnswer(input) {
+  const st = session[quizPhase()];
+  st.answers[Number(input.dataset.q)] = Number(input.value);
+  const all = LESSONS[lessonIdx].quiz.every((_, i) => st.answers[i] != null);
+  const btn = $('btn-submit-quiz');
+  if (btn) btn.disabled = !all;
+}
+
+function submitQuiz() {
+  const phase = quizPhase();
+  const st = session[phase];
+  const quiz = LESSONS[lessonIdx].quiz;
+  st.score = quiz.reduce((n, q, i) => n + (st.answers[i] === q.answer ? 1 : 0), 0);
+  st.submitted = true;
+  gestureML.addExperimentLog({
+    participantId: participantLabel(),
+    moduleName: LESSONS[lessonIdx].title,
+    scaffoldingStage: phase === 'pre' ? 'kuis-awal' : 'kuis-akhir',
+    preTestScore: session.pre.score,
+    postTestScore: session.post.score
+  });
+  renderQuiz(phase);
+  updateNav();
+}
+
+// ---------------------------------------------------------------- 7. Ringkasan
+function renderSummary() {
+  const lesson = LESSONS[lessonIdx];
+  const valid = session.trials.filter((t) => t.valid);
+  const totalMs = Object.values(session.stepMs).reduce((a, b) => a + b, 0) + (Date.now() - session.stepEnteredAt);
+  const mm = Math.floor(totalMs / 60000);
+  const ss = Math.round((totalMs % 60000) / 1000);
+  const n = lesson.quiz.length;
+
+  if (!session.saved) saveSession(totalMs);
+  const reflect = lesson.reflect(session.trials);
+
+  readingCard.className = 'card reading-card wide';
+  readingCard.innerHTML = `
+    <div class="finish-head" style="--accent:${lesson.color}">
+      <i class="ph ph-trophy"></i>
+      <div>
+        <div class="eyebrow">Selesai</div>
+        <h2>Hebat, ${escapeHTML(user.name.split(' ')[0])}! Materi ${lesson.title} sudah kamu tuntaskan.</h2>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><span>Kuis awal</span><strong>${session.pre.score ?? 0}/${n}</strong></div>
+      <div class="stat"><span>Kuis akhir</span><strong>${session.post.score ?? 0}/${n}</strong></div>
+      <div class="stat"><span>Percobaan berhasil</span><strong>${valid.length}</strong></div>
+      <div class="stat"><span>Waktu belajar</span><strong>${mm}m ${ss}d</strong></div>
+    </div>
+    ${reflect ? `<div class="reflect"><i class="ph ph-chat-circle-text"></i><p><b>Dari percobaanmu sendiri:</b> ${reflect}</p></div>` : ''}
+    <h3 class="table-title">Semua percobaanmu</h3>
+    ${trialTable(session.trials, 99)}
+    <p class="muted small">Hasil ini sudah tersimpan di perangkat ini.</p>`;
+}
+
+function saveSession(totalMs) {
+  const all = loadJSON(SESSIONS_KEY, []);
+  all.push({
+    id: session.id,
+    nama: session.nama,
+    kelas: session.kelas,
+    materi: session.materi,
+    mulai: session.mulai,
+    selesai: new Date().toISOString(),
+    durasiDetik: Math.round(totalMs / 1000),
+    durasiLangkahDetik: Object.fromEntries(Object.entries(session.stepMs).map(([k, v]) => [k, Math.round(v / 1000)])),
+    skorAwal: session.pre.score,
+    skorAkhir: session.post.score,
+    jawabanAwal: session.pre.answers,
+    jawabanAkhir: session.post.answers,
+    percobaan: session.trials.map((t) => ({
+      no: t.no,
+      valid: t.valid,
+      status: t.status,
+      input: t.paramText,
+      terukur: t.measuredText,
+      teori: t.theoryText,
+      selisihPersen: t.errorPct == null ? null : Number(t.errorPct.toFixed(2)),
+      data: t.data
+    }))
+  });
+  saveJSON(SESSIONS_KEY, all);
+  session.saved = true;
+  setText('session-count', String(all.length));
+}
+
+// ---------------------------------------------------------- 2. Cara Pakai
+function renderGesturePractice() {
+  const lesson = LESSONS[lessonIdx];
+  const items = [
+    ['hand', 'ph-hand', 'Tunjukkan telapak tanganmu ke kamera'],
+    ['pinch', 'ph-hand-pinch', 'Rapatkan ibu jari dan telunjuk (gerakan <b>cubit</b>)'],
+    ['grab', 'ph-hand-grabbing', lesson.gestureTask],
+    ['fist', 'ph-hand-fist', 'Kepalkan tangan sebentar untuk mengembalikan benda ke tempatnya']
+  ];
+  const firstOpen = items.findIndex(([k]) => !checklist[k]);
+  let status = '';
+  if (cameraState === 'loading') status = '<div class="cam-status"><i class="ph ph-spinner"></i> Menyiapkan kamera, izinkan akses kamera jika diminta...</div>';
+  if (cameraState === 'error')
+    status = `<div class="cam-status error"><i class="ph ph-warning"></i> Kamera tidak bisa dibuka. Periksa izin kamera di browser, lalu muat ulang halaman.
+      <button id="btn-skip-practice" class="btn-ghost small">Lewati latihan</button></div>`;
+
+  cameraPanel.innerHTML = `
+    <h3><i class="ph ph-hand-pinch"></i> Latihan gerakan tangan</h3>
+    <p class="muted">Ikuti satu per satu. Tanda centang muncul kalau gerakanmu berhasil.</p>
+    <ol class="checklist">
+      ${items
+        .map(
+          ([k, icon, text], i) =>
+            `<li class="${checklist[k] ? 'done' : i === firstOpen ? 'active' : ''}"><i class="ph ${checklist[k] ? 'ph-check-circle' : icon}"></i><span>${text}</span></li>`
+        )
+        .join('')}
+    </ol>
+    ${status}
+    <p class="tip"><i class="ph ph-info"></i> Duduk sekitar 50 cm dari kamera dan pastikan ruangan cukup terang.</p>`;
+}
+
+function markChecklist(key) {
+  if (STEPS[stepIdx].id !== 'carapakai' || !checklist || checklist[key]) return;
+  checklist[key] = true;
+  renderGesturePractice();
+  updateNav();
+  if (Object.values(checklist).every(Boolean)) showHint('Semua gerakan berhasil! Tekan Lanjut.', 4000);
+}
+
+// ---------------------------------------------------------------- 4. Contoh
+function renderDemoPanel() {
+  const lesson = LESSONS[lessonIdx];
+  const r = demo.result;
+  cameraPanel.innerHTML = `
+    <h3><i class="ph ph-play-circle"></i> Contoh: begini cara melakukannya</h3>
+    <ol class="demo-steps">
+      ${lesson.demo.steps
+        .map((s, i) => `<li class="${i < demo.phase ? 'done' : i === demo.phase ? 'active' : ''}"><span class="n">${i + 1}</span><span>${s}</span></li>`)
+        .join('')}
+    </ol>
+    ${
+      r
+        ? `<div class="demo-result">
+            <h4>Hasilnya tercatat di tabel seperti ini:</h4>
+            ${trialTable([r], 1)}
+            <p>${lesson.demo.explain(r)}</p>
+          </div>`
+        : demo.phase >= 3
+          ? '<p class="muted">Tunggu sebentar sampai pengukuran selesai...</p>'
+          : ''
+    }
+    <button id="btn-replay" class="btn-ghost small"><i class="ph ph-arrow-counter-clockwise"></i> Putar ulang contoh</button>`;
+}
+
+function stopDemo() {
+  demo.token++;
+  if (demo.waiting) demo.waiting(null);
+  demo.waiting = null;
+}
+
+async function runDemo() {
+  stopDemo();
+  const token = demo.token;
+  const alive = () => token === demo.token;
+  demo.phase = 0;
+  demo.result = null;
+  inputMode = 'demo';
+  Object.assign(labSim.params, DEFAULT_PARAMS);
+  labSim.setModule(lessonIdx);
+  renderDemoPanel();
+  updateNav();
+
+  const setPhase = (p) => {
+    demo.phase = p;
+    renderDemoPanel();
+  };
+  const o = labSim.objectScreenPos();
+  const start = { x: o.x - 260, y: o.y - 170 };
+
+  await sleep(600);
+  if (!alive()) return;
+  await animateHand(start, o, 1000, false, false, alive);
+  if (!alive()) return;
+
+  setPhase(1);
+  labSim.setHand(o.x, o.y, true);
+  labSim.grab(o.x, o.y, performance.now());
+  await sleep(700);
+  if (!alive()) return;
+
+  let end = o;
+  if (lessonIdx === 0) {
+    // Geser 1 m ke kanan dalam 0,3 s (≈ 3,3 m/s), lalu lepas
+    end = { x: o.x + 1.0 * labSim.ppm, y: o.y };
+    await animateHand(o, end, 300, true, true, alive, 'linear');
+  } else if (lessonIdx === 1) {
+    // Tarik bandul menyusuri busur sampai 30°
+    const a = labSim.anchor;
+    const Lpx = labSim.L * labSim.ppm;
+    const t0 = performance.now();
+    await new Promise((resolve) => {
+      const frame = (t) => {
+        if (!alive()) return resolve();
+        const k = Math.min((t - t0) / 1200, 1);
+        const th = (Math.PI / 6) * ease(k);
+        end = { x: a.x + Math.sin(th) * Lpx, y: a.y + Math.cos(th) * Lpx };
+        labSim.setHand(end.x, end.y, true);
+        labSim.drag(end.x, end.y, t);
+        if (k < 1) requestAnimationFrame(frame);
+        else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+    await sleep(500);
+  } else {
+    end = { x: o.x + 0.8 * labSim.ppm, y: o.y };
+    await animateHand(o, end, 1000, true, true, alive);
+    await sleep(400);
+  }
+  if (!alive()) return;
+
+  setPhase(2);
+  const resultPromise = new Promise((resolve) => {
+    demo.waiting = resolve;
+    // Pengaman: jangan menunggu selamanya kalau pengukuran tidak selesai
+    setTimeout(() => alive() && demo.waiting === resolve && resolve(null), 12000);
+  });
+  labSim.release(lessonIdx === 0 ? { v0: 3 } : {});
+  await animateHand(end, { x: end.x + 120, y: end.y - 200 }, 700, false, false, alive);
+  labSim.setHand(null);
+  if (!alive()) return;
+
+  setPhase(3);
+  const result = await resultPromise;
+  if (!alive()) return;
+  if (!result) {
+    demo.phase = -1;
+    cameraPanel.querySelector('.muted')?.remove();
+    return runDemo();
+  }
+  demo.result = result;
+  demo.phase = 4;
+  renderDemoPanel();
+  updateNav();
+}
+
+function animateHand(from, to, durMs, pinching, dragging, alive, mode = 'ease') {
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const frame = (t) => {
+      if (!alive()) return resolve();
+      const k = Math.min((t - t0) / durMs, 1);
+      const e = mode === 'linear' ? k : ease(k);
+      const x = from.x + (to.x - from.x) * e;
+      const y = from.y + (to.y - from.y) * e;
+      labSim.setHand(x, y, pinching);
+      if (dragging) labSim.drag(x, y, t);
+      if (k < 1) requestAnimationFrame(frame);
+      else resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+// ---------------------------------------------------------------- 6. Praktik
+function renderPracticePanel() {
+  const lesson = LESSONS[lessonIdx];
+  const firstOpen = missions.done.findIndex((d) => !d);
+  cameraPanel.innerHTML = `
+    <h3><i class="ph ph-target"></i> Misi praktik</h3>
+    <ol class="checklist">
+      ${lesson.practice.missions
+        .map(
+          (m, i) =>
+            `<li class="${missions.done[i] ? 'done' : i === firstOpen ? 'active' : ''}"><i class="ph ${missions.done[i] ? 'ph-check-circle' : 'ph-circle'}"></i><span>${m}</span></li>`
+        )
+        .join('')}
+    </ol>
+    <div class="help-list">
+      ${lesson.practice.help.map(([icon, text]) => `<div><i class="ph ${icon}"></i><span>${text}</span></div>`).join('')}
+    </div>
+    ${cameraState === 'loading' ? '<div class="cam-status"><i class="ph ph-spinner"></i> Menyiapkan kamera...</div>' : ''}
+    ${cameraState === 'error' ? '<div class="cam-status error"><i class="ph ph-warning"></i> Kamera tidak bisa dibuka. Periksa izin kamera di browser.</div>' : ''}`;
+}
+
+function renderDataPanel(full) {
+  const rows = labSim
+    .getReadout()
+    .map(([k, v]) => `<div class="phys-row"><span>${k}</span><strong>${v}</strong></div>`)
+    .join('');
+  if (full) {
+    dataPanel.innerHTML = `
+      <h3><i class="ph ph-chart-line-up"></i> Data saat ini</h3>
+      <div id="readout">${rows}</div>
+      <h3 class="table-title">Hasil percobaanmu</h3>
+      <div id="trial-table">${trialTable(session.trials, 4)}</div>`;
+  } else {
+    const el = $('readout');
+    if (el) el.innerHTML = rows;
+  }
+}
+
+function trialTable(trials, limit) {
+  const heads = {
+    0: ['#', 'μ ; v₀', 'd ukur', 'd teori', 'Selisih'],
+    1: ['#', 'θ₀ ; m', 'T maks ukur', 'T maks teori', 'Selisih'],
+    2: ['#', 'k ; Δx', 'Periode ukur', 'Periode teori', 'Selisih']
+  }[lessonIdx];
+  const list = trials.slice(-limit).reverse();
+  const body = list.length
+    ? list
+        .map((r) => {
+          const err = r.errorPct == null ? r.status : `${r.errorPct.toFixed(1)}%`;
+          return `<tr class="${r.valid ? '' : 'obs-invalid'}" title="${[r.status, r.note].filter(Boolean).join(' · ')}"><td>${r.no}</td><td>${r.paramText}</td><td>${r.measuredText}</td><td>${r.theoryText}</td><td>${err}</td></tr>`;
+        })
+        .join('')
+    : '<tr><td colspan="5" class="obs-empty">Belum ada percobaan. Cubit benda, lalu lepaskan.</td></tr>';
+  return `<table class="obs-table"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function trialMeetsGoal(t) {
+  if (!t.valid) return false;
+  const d = t.data;
+  if (t.module === 0) return d.v0 >= GOAL.minLaunchSpeed;
+  if (t.module === 1) return d.theta0Deg >= GOAL.minPendulumDeg;
+  return Math.abs(d.x0) >= GOAL.minSpringDx;
+}
+
 function onTrialComplete(trial) {
-  trialsByModule[trial.module].push(trial);
-  const elapsedSec = Number(((Date.now() - experimentStartTime) / 1000).toFixed(1));
+  if (inputMode === 'demo') {
+    if (demo.waiting) {
+      demo.waiting(trial);
+      demo.waiting = null;
+    }
+    return;
+  }
+  const step = STEPS[stepIdx]?.id;
+  if (step !== 'praktik' || !session) return;
+
+  session.trials.push(trial);
   gestureML.addLiveObservation({
-    participantId,
-    moduleName: learningModules[trial.module].title,
-    elapsedSec,
+    participantId: participantLabel(),
+    moduleName: LESSONS[trial.module].title,
+    elapsedSec: Number(((Date.now() - session.stepEnteredAt) / 1000).toFixed(1)),
     trialNo: trial.no,
     paramText: trial.paramText,
     measuredText: trial.measuredText,
@@ -480,120 +848,57 @@ function onTrialComplete(trial) {
     data: trial.data
   });
 
-  const goal = moduleGoals[trial.module];
-  if (trial.valid && goal && !goal.actionDone) {
-    const d = trial.data;
-    const ok =
-      (trial.module === 0 && d.v0 >= GOAL_LIMITS.MIN_LAUNCH_SPEED) ||
-      (trial.module === 1 && d.theta0Deg >= GOAL_LIMITS.MIN_PENDULUM_DEG) ||
-      (trial.module === 2 && Math.abs(d.x0) >= GOAL_LIMITS.MIN_SPRING_DX);
-    if (ok) goal.actionDone = true;
-  }
-  if (trial.module === currentModuleIndex) {
-    renderObsTable();
-    evaluateGoalStage();
-    updateScaffoldingUI();
-  }
-}
-
-function updateScaffoldingUI() {
-  const mod = learningModules[currentModuleIndex];
-  if (!mod) return;
-
-  if (scaffoldingStage === 1) {
-    if (scaffoldingStageBadge) scaffoldingStageBadge.textContent = 'Scaffolding Tahap 1/3: Bantuan Penuh';
-    if (scaffoldingProgressBar) scaffoldingProgressBar.style.width = '33%';
-    if (scaffoldingGuideText) scaffoldingGuideText.textContent = mod.scaffolding.stage1;
-    conclusionTextEl?.classList.add('hidden');
-  } else if (scaffoldingStage === 2) {
-    if (scaffoldingStageBadge) scaffoldingStageBadge.textContent = 'Scaffolding Tahap 2/3: Pemantik';
-    if (scaffoldingProgressBar) scaffoldingProgressBar.style.width = '66%';
-    if (scaffoldingGuideText) scaffoldingGuideText.textContent = mod.scaffolding.stage2;
-    conclusionTextEl?.classList.add('hidden');
-  } else {
-    if (scaffoldingStageBadge) scaffoldingStageBadge.textContent = 'Scaffolding Tahap 3/3: Mandiri';
-    if (scaffoldingProgressBar) scaffoldingProgressBar.style.width = '100%';
-    if (scaffoldingGuideText) scaffoldingGuideText.textContent = mod.scaffolding.stage3;
-    if (conclusionTextEl) {
-      conclusionTextEl.innerHTML = mod.getConclusion();
-      conclusionTextEl.classList.remove('hidden');
+  const p = LESSONS[lessonIdx].practice.param;
+  if (trialMeetsGoal(trial)) {
+    if (!missions.done[0]) {
+      missions.done[0] = true;
+      missions.firstParam = trial.data[p.key];
+      showHint('Misi 1 selesai! Lihat hasilnya di tabel sebelah kanan.', 3500);
+    } else if (missions.done[1] && !missions.done[2] && Math.abs(trial.data[p.key] - missions.firstParam) >= p.minDiff - 1e-9) {
+      missions.done[2] = true;
+      showHint('Semua misi selesai! Bandingkan baris-baris di tabel, lalu tekan Lanjut ke Kuis Akhir.', 6000);
     }
   }
-
-  if (scaffoldingTargetsEl && moduleGoals[currentModuleIndex]) {
-    const g = moduleGoals[currentModuleIndex];
-    scaffoldingTargetsEl.innerHTML = `
-      <div class="target-item ${g.actionDone ? 'done' : ''}">${g.actionDone ? '✓' : '○'} Target 1: ${g.actionText}</div>
-      <div class="target-item ${g.paramChanged ? 'done' : ''}">${g.paramChanged ? '✓' : '○'} Target 2: ${g.paramText}</div>
-    `;
-  }
-
-  if (misconceptionAlert) {
-    if (activeMisconception) {
-      misconceptionAlert.textContent = activeMisconception;
-      misconceptionAlert.classList.remove('hidden');
-    } else {
-      misconceptionAlert.classList.add('hidden');
-    }
-  }
+  const el = $('trial-table');
+  if (el) el.innerHTML = trialTable(session.trials, 4);
+  renderPracticePanel();
+  updateNav();
 }
 
-// --- Simulasi Fisika (labPhysics.js, satuan SI) ---
-function initLab() {
-  labSim = new LabSimulation(matterContainer, { onTrial: onTrialComplete });
-  labSim.setModule(currentModuleIndex);
-
-  window.addEventListener('resize', () => {
-    labSim.resize();
-    if (canvasElement) {
-      canvasElement.width = window.innerWidth;
-      canvasElement.height = window.innerHeight;
-    }
-  });
-
-  // Perbarui panel data ±10x per detik (cukup halus, tidak membebani DOM)
-  setInterval(updateTelemetry, 100);
-}
-
-function updateTelemetry() {
-  if (!labSim) return;
-  if (physicsDataContainer) {
-    physicsDataContainer.innerHTML = labSim
-      .getReadout()
-      .map(([k, v]) => `<div class="phys-row"><span>${k}:</span> <strong>${v}</strong></div>`)
-      .join('');
-  }
-  lastPhysicsSummary = labSim.getSummary();
-
-  const hint = labSim.getHint();
-  if (hint !== activeMisconception) {
-    activeMisconception = hint;
-    updateScaffoldingUI();
+// ======================================================================
+// Pembaruan berkala (10x per detik)
+// ======================================================================
+let hintUntil = 0;
+function tick() {
+  const step = STEPS[stepIdx]?.id;
+  const inPractice = !screenLesson.classList.contains('hidden') && step === 'praktik';
+  if (inPractice) renderDataPanel(false);
+  if (Date.now() > hintUntil) {
+    const h = inPractice ? labSim.getHint() : '';
+    hintToast.textContent = h;
+    hintToast.classList.toggle('hidden', !h);
   }
 }
 
-function resetExperiment() {
-  labSim?.reset();
+function showHint(text, ms) {
+  hintToast.textContent = text;
+  hintToast.classList.remove('hidden');
+  hintUntil = Date.now() + ms;
 }
 
-// --- Computer Vision & ML (MediaPipe Hands + TensorFlow.js) ---
-async function initCamera() {
-  participantId = (participantInput?.value || 'Siswa-01').trim() || 'Siswa-01';
-  if (participantBadge) participantBadge.textContent = `Peserta: ${participantId}`;
-
-  btnStartCamera.innerHTML = 'Menyiapkan kamera...';
-  btnStartCamera.disabled = true;
-
+// ======================================================================
+// Kamera & tangan (MediaPipe Hands + TensorFlow.js)
+// ======================================================================
+async function ensureCamera() {
+  if (cameraState === 'on' || cameraState === 'loading') return;
+  cameraState = 'loading';
+  refreshCameraPanels();
   try {
-    hands = new Hands({
-      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-    });
+    hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
     hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.6 });
     hands.onResults(onResults);
-
     canvasElement.width = window.innerWidth;
     canvasElement.height = window.innerHeight;
-
     camera = new Camera(videoElement, {
       onFrame: async () => {
         await hands.send({ image: videoElement });
@@ -601,28 +906,24 @@ async function initCamera() {
       width: 1280,
       height: 720
     });
-
     await camera.start();
-    startOverlay.classList.add('hidden');
-    camStatus.textContent = 'Aktif';
-    experimentStartTime = Date.now();
-  } catch (error) {
-    console.error(error);
-    alert('Gagal mengakses kamera!');
-    btnStartCamera.textContent = 'Coba Lagi';
-    btnStartCamera.disabled = false;
+    cameraState = 'on';
+  } catch (err) {
+    console.error(err);
+    cameraState = 'error';
   }
+  refreshCameraPanels();
 }
 
-/**
- * Ubah titik landmark (0..1 terhadap frame kamera) ke piksel layar.
- * Video ditampilkan dengan object-fit: cover (sebagian frame terpotong) dan
- * dicerminkan, jadi perlu dihitung skala & potongannya agar posisi jari
- * tepat berada di atas benda yang terlihat.
- *  - rawX : koordinat untuk kanvas landmark (kanvasnya ikut dicerminkan CSS)
- *  - x    : koordinat layar sebenarnya (untuk simulasi fisika)
- */
+function refreshCameraPanels() {
+  const step = STEPS[stepIdx]?.id;
+  if (screenLesson.classList.contains('hidden')) return;
+  if (step === 'carapakai') renderGesturePractice();
+  if (step === 'praktik') renderPracticePanel();
+}
+
 function landmarkToScreen(lm) {
+  // Video tampil dengan object-fit: cover & dicerminkan → hitung skala/potongannya
   const W = window.innerWidth;
   const H = window.innerHeight;
   const vw = videoElement.videoWidth || W;
@@ -638,14 +939,14 @@ function landmarkToScreen(lm) {
 function drawHand(landmarks) {
   const pts = landmarks.map(landmarkToScreen);
   canvasCtx.lineWidth = 3;
-  canvasCtx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+  canvasCtx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
   canvasCtx.beginPath();
   for (const [a, b] of HAND_CONNECTIONS || []) {
     canvasCtx.moveTo(pts[a].rawX, pts[a].y);
     canvasCtx.lineTo(pts[b].rawX, pts[b].y);
   }
   canvasCtx.stroke();
-  canvasCtx.fillStyle = 'rgba(248, 113, 113, 0.95)';
+  canvasCtx.fillStyle = 'rgba(248, 113, 113, 0.9)';
   for (const p of pts) {
     canvasCtx.beginPath();
     canvasCtx.arc(p.rawX, p.y, 4, 0, Math.PI * 2);
@@ -658,162 +959,94 @@ function onResults(results) {
   const delta = now - lastFrameTime;
   lastFrameTime = now;
   if (delta > 0) {
-    const fps = 1000 / delta;
-    fpsArray.push(fps);
+    fpsArray.push(1000 / delta);
     if (fpsArray.length > 10) fpsArray.shift();
     lastAvgFps = Math.round(fpsArray.reduce((a, b) => a + b) / fpsArray.length);
   }
 
-  if (!canvasCtx) return;
-  canvasCtx.save();
   canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+  const hasHand = results.multiHandLandmarks && results.multiHandLandmarks.length > 0;
 
-  if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-    const landmarks = results.multiHandLandmarks[0];
-    latestLandmarks = landmarks;
-
-    // Inferensi TensorFlow.js berbasis 21 titik kunci MediaPipe (dengan ambang batas >= 75%)
-    latestMLResult = gestureML.predict(landmarks);
-
-    if (mlClass) {
-      if (latestMLResult.label === 'tepat') {
-        mlClass.textContent = 'Gestur Tepat (Valid)';
-        mlClass.style.color = '#10B981';
-      } else if (latestMLResult.rejectedByThreshold) {
-        mlClass.textContent = 'Ditolak (< 75%)';
-        mlClass.style.color = '#F59E0B';
-      } else {
-        mlClass.textContent = 'Gestur Tidak Tepat';
-        mlClass.style.color = '#EF4444';
-      }
-    }
-    if (mlConfidence) mlConfidence.textContent = `${latestMLResult.confidence}%`;
-    if (mlFps) mlFps.textContent = `${latestMLResult.latencyMs} ms | ${lastAvgFps} FPS`;
-
-    drawHand(landmarks);
-
-    // Hitung jumlah jari untuk pemilihan 3 modul & reset
-    let count = 0;
-    if (landmarks[8].y < landmarks[6].y) count++;
-    if (landmarks[12].y < landmarks[10].y) count++;
-    if (landmarks[16].y < landmarks[14].y) count++;
-    if (landmarks[20].y < landmarks[18].y) count++;
-
-    if (count === 4) {
-      const isThumbOut = Math.abs(landmarks[4].x - landmarks[17].x) > Math.abs(landmarks[3].x - landmarks[17].x) + 0.02;
-      if (isThumbOut) count = 5;
-    }
-
-    const mlValid = !gestureML.isReady || latestMLResult.label === 'tepat';
-
-    if (!mlValid && !isPinching) {
-      // ML hanya menyaring awal interaksi; cubitan yang sedang berjalan tidak diputus
-      // (memutus di tengah jalan membuat benda "jatuh" tiba-tiba).
-      fingerCountFrames = 0;
-      labSim?.setHand(null);
-      gestureIntent.textContent = latestMLResult.rejectedByThreshold
-        ? `Gestur Ragu (${latestMLResult.probTepatPct}% < 75%)`
-        : `Gestur Tidak Tepat (${latestMLResult.confidence}%)`;
-      gestureIntent.style.color = latestMLResult.rejectedByThreshold ? '#F59E0B' : '#EF4444';
-    } else if (count === 0 && !isPinching) {
-      labSim?.setHand(null);
-      detectFingerCount(count);
-    } else {
-      const ratio = handlePinch(landmarks, performance.now());
-      if (!isPinching && ratio > OPEN_HAND_RATIO) {
-        detectFingerCount(count);
-      } else {
-        fingerCountFrames = 0;
-        stableFingerCount = -1;
-      }
-    }
-
-    // Rekam log percobaan otomatis tiap 2 detik saat tangan terdeteksi
-    if (now - lastLogTime > 2000) {
-      lastLogTime = now;
-      gestureML.addExperimentLog({
-        participantId,
-        moduleName: learningModules[currentModuleIndex].title,
-        scaffoldingStage,
-        gestureLabel: latestMLResult.label,
-        gestureConfidence: latestMLResult.confidence,
-        latencyMs: latestMLResult.latencyMs,
-        fps: lastAvgFps,
-        physicsSummary: lastPhysicsSummary,
-        misconception: activeMisconception || '-',
-        preTestScore,
-        postTestScore
-      });
-      if (datasetCountEl) {
-        datasetCountEl.textContent = `${gestureML.userDataset.length} sampel | ${gestureML.experimentLogs.length} log`;
-      }
-    }
-  } else {
+  if (!hasHand) {
     latestLandmarks = null;
-    gestureIntent.textContent = 'Tidak Ada';
-    fingerCountFrames = 0;
-    stableFingerCount = 0;
+    handFrames = 0;
+    fistFrames = 0;
     if (isPinching) endPinch();
     smoothPinch = null;
-    labSim?.setHand(null);
-    if (mlClass) {
-      mlClass.textContent = 'Mencari Tangan...';
-      mlClass.style.color = '#F59E0B';
-    }
-    if (mlConfidence) mlConfidence.textContent = '0%';
+    if (inputMode === 'practice') labSim.setHand(null);
+    setIntent('Tangan belum terlihat', '#F59E0B');
+    setText('ml-class', 'Mencari Tangan...', '#F59E0B');
+    setText('ml-confidence', '0%');
+    return;
   }
 
-  canvasCtx.restore();
-}
+  const landmarks = results.multiHandLandmarks[0];
+  latestLandmarks = landmarks;
+  drawHand(landmarks);
 
-function detectFingerCount(count) {
-  if (count >= 1 && count <= 3) {
-    gestureIntent.textContent = `${count} Jari Terdeteksi`;
-    gestureIntent.style.color = '#60A5FA';
+  latestMLResult = gestureML.predict(landmarks);
+  updateResearcherML();
 
-    if (count === stableFingerCount) {
-      fingerCountFrames++;
-      if (fingerCountFrames === STABLE_FRAMES_REQUIRED) {
-        const targetIndex = count - 1;
-        if (currentModuleIndex !== targetIndex) {
-          currentModuleIndex = targetIndex;
-          renderCurrentModule();
-          gestureIntent.textContent = `✓ Modul ${count} Aktif`;
-          gestureIntent.style.color = '#10B981';
-        }
-      }
-    } else {
-      stableFingerCount = count;
-      fingerCountFrames = 0;
-    }
-  } else if (count === 0) {
-    gestureIntent.textContent = 'Mengepalkan Tangan (Reset)';
-    gestureIntent.style.color = '#EF4444';
+  if (inputMode !== 'practice') return;
 
-    if (stableFingerCount === 0) {
-      fingerCountFrames++;
-      if (fingerCountFrames === STABLE_FRAMES_REQUIRED) {
-        resetExperiment();
-        gestureIntent.textContent = '✓ Percobaan Di-reset';
-        gestureIntent.style.color = '#10B981';
-        fingerCountFrames = -30;
-      }
-    } else {
-      stableFingerCount = 0;
-      fingerCountFrames = 0;
-    }
+  handFrames++;
+  if (handFrames > 10) markChecklist('hand');
+
+  // Jumlah jari terangkat (untuk deteksi kepalan)
+  let count = 0;
+  if (landmarks[8].y < landmarks[6].y) count++;
+  if (landmarks[12].y < landmarks[10].y) count++;
+  if (landmarks[16].y < landmarks[14].y) count++;
+  if (landmarks[20].y < landmarks[18].y) count++;
+
+  const mlValid = !gestureML.isReady || latestMLResult.label === 'tepat';
+
+  if (!mlValid && !isPinching) {
+    // Model ML hanya menyaring awal interaksi; cubitan yang sedang berjalan tidak diputus.
+    fistFrames = 0;
+    labSim.setHand(null);
+    setIntent(latestMLResult.rejectedByThreshold ? 'Gerakan kurang jelas, coba lagi' : 'Gerakan belum dikenali', '#F59E0B');
+  } else if (count === 0 && !isPinching) {
+    labSim.setHand(null);
+    handleFist();
   } else {
-    gestureIntent.textContent = 'Gunakan 1–3 Jari / Kepal / Cubit';
-    gestureIntent.style.color = '#F59E0B';
-    fingerCountFrames = 0;
-    stableFingerCount = -1;
+    fistFrames = 0;
+    handlePinch(landmarks, performance.now());
+  }
+
+  if (now - lastLogTime > 2000) {
+    lastLogTime = now;
+    gestureML.addExperimentLog({
+      participantId: participantLabel(),
+      moduleName: LESSONS[lessonIdx].title,
+      scaffoldingStage: STEPS[stepIdx].id,
+      gestureLabel: latestMLResult.label,
+      gestureConfidence: latestMLResult.confidence,
+      latencyMs: latestMLResult.latencyMs,
+      fps: lastAvgFps,
+      physicsSummary: labSim.getSummary(),
+      misconception: labSim.getHint() || '-',
+      preTestScore: session?.pre.score,
+      postTestScore: session?.post.score
+    });
+    setText('dataset-count', `${gestureML.userDataset.length} sampel | ${gestureML.experimentLogs.length} log`);
   }
 }
 
-/**
- * Deteksi & proses cubitan. Mengembalikan rasio jarak ibu jari–telunjuk
- * terhadap ukuran tangan (kecil = mencubit, besar = terbuka).
- */
+function handleFist() {
+  fistFrames++;
+  if (fistFrames < FIST_FRAMES_REQUIRED) {
+    setIntent('Kepalan terdeteksi, tahan sebentar...', '#F87171');
+    return;
+  }
+  if (fistFrames === FIST_FRAMES_REQUIRED) {
+    labSim.reset();
+    markChecklist('fist');
+  }
+  setIntent('✓ Benda dikembalikan ke posisi awal', '#10B981');
+}
+
+/** Deteksi & proses cubitan berdasarkan jarak ibu jari–telunjuk relatif ukuran tangan. */
 function handlePinch(landmarks, tMs) {
   const thumb = landmarkToScreen(landmarks[4]);
   const index = landmarkToScreen(landmarks[8]);
@@ -822,7 +1055,6 @@ function handlePinch(landmarks, tMs) {
   const handSize = Math.max(Math.hypot(wrist.x - middleBase.x, wrist.y - middleBase.y), 1);
   const ratio = Math.hypot(thumb.x - index.x, thumb.y - index.y) / handSize;
 
-  // Titik cubit = tengah antara ujung ibu jari & telunjuk, dihaluskan (EMA)
   const px = (thumb.x + index.x) / 2;
   const py = (thumb.y + index.y) / 2;
   if (!smoothPinch) smoothPinch = { x: px, y: py };
@@ -832,7 +1064,7 @@ function handlePinch(landmarks, tMs) {
   }
 
   const pinchNow = isPinching ? ratio < PINCH_OFF_RATIO : ratio < PINCH_ON_RATIO;
-  labSim?.setHand(smoothPinch.x, smoothPinch.y, pinchNow);
+  labSim.setHand(smoothPinch.x, smoothPinch.y, pinchNow);
 
   if (pinchNow) {
     if (!isPinching) startPinch(smoothPinch.x, smoothPinch.y, tMs);
@@ -840,15 +1072,15 @@ function handlePinch(landmarks, tMs) {
   } else if (isPinching) {
     endPinch();
   } else {
-    gestureIntent.textContent = 'Tangan Terbuka';
-    gestureIntent.style.color = '#10B981';
+    setIntent(labSim.isNearObject(smoothPinch.x, smoothPinch.y) ? 'Siap! Cubit untuk memegang' : 'Tangan terbuka', '#10B981');
   }
-  return ratio;
 }
 
 function startPinch(x, y, tMs) {
   isPinching = true;
-  if (labSim && labSim.grab(x, y, tMs)) {
+  paramChangedDuringPinch = false;
+  markChecklist('pinch');
+  if (labSim.grab(x, y, tMs)) {
     isDraggingBlock = true;
   } else {
     isAdjustingParam = true;
@@ -859,66 +1091,190 @@ function startPinch(x, y, tMs) {
 function continuePinch(x, y, tMs) {
   if (isDraggingBlock) {
     labSim.drag(x, y, tMs);
-    gestureIntent.textContent = 'Memegang Benda (Cubit)';
-    gestureIntent.style.color = '#F59E0B';
+    setIntent(`Memegang ${LESSONS[lessonIdx].objectName}`, '#FACC15');
     return;
   }
-  if (!isAdjustingParam || !labSim) return;
+  if (!isAdjustingParam) return;
+  if (STEPS[stepIdx].id !== 'praktik') {
+    setIntent('Cubitan terdeteksi', '#A78BFA');
+    return;
+  }
 
   const deltaY = lastPinchY - y;
-  if (Math.abs(deltaY) <= 3) {
-    gestureIntent.textContent = 'Mengatur Parameter ↕';
-    gestureIntent.style.color = '#A78BFA';
-    return;
-  }
-  const step = deltaY * 0.01;
   const p = labSim.params;
-  if (currentModuleIndex === 0) {
-    labSim.setParam('mu', Math.max(0.05, Math.min(1.0, p.mu + step * 0.5)));
-    paramAdjustFeedback = `Koef. Gesek: ${labSim.params.mu.toFixed(2)}`;
-    gestureIntent.textContent = `Ubah μ: ${labSim.params.mu.toFixed(2)}`;
-    moduleGoals[0].paramChanged = true;
-  } else if (currentModuleIndex === 1) {
-    labSim.setParam('m', Math.max(1, Math.min(50, p.m + step * 2)));
-    paramAdjustFeedback = `Massa: ${labSim.params.m.toFixed(1)} kg`;
-    gestureIntent.textContent = `Ubah Massa: ${labSim.params.m.toFixed(1)} kg`;
-    moduleGoals[1].paramChanged = true;
-  } else if (currentModuleIndex === 2) {
-    labSim.setParam('k', Math.max(5, Math.min(100, p.k + step * 5)));
-    paramAdjustFeedback = `Konstanta k: ${labSim.params.k.toFixed(1)} N/m`;
-    gestureIntent.textContent = `Ubah k: ${labSim.params.k.toFixed(1)} N/m`;
-    moduleGoals[2].paramChanged = true;
+  if (Math.abs(deltaY) > 3) {
+    const step = deltaY * 0.01;
+    if (lessonIdx === 0) labSim.setParam('mu', clamp(p.mu + step * 0.5, 0.05, 1.0));
+    else if (lessonIdx === 1) labSim.setParam('m', clamp(p.m + step * 2, 1, 50));
+    else labSim.setParam('k', clamp(p.k + step * 5, 5, 100));
+    paramChangedDuringPinch = true;
+    lastPinchY = y;
   }
-  evaluateGoalStage();
-  updateScaffoldingUI();
-  gestureIntent.style.color = '#A78BFA';
-  lastPinchY = y;
+  const label =
+    lessonIdx === 0 ? `μ = ${p.mu.toFixed(2)}` : lessonIdx === 1 ? `m = ${p.m.toFixed(1)} kg` : `k = ${p.k.toFixed(1)} N/m`;
+  setIntent(`Ubah nilai ↕ ${label}`, '#A78BFA');
 }
 
-function endPinch() {
-  if (isDraggingBlock) labSim?.release();
-
-  if (isAdjustingParam && paramAdjustFeedback && labSim) {
-    const { mu, m, k } = labSim.params;
-    let lockedText = '';
-    if (currentModuleIndex === 0) lockedText = `✓ TERKUNCI — μ = ${mu.toFixed(2)} → f_k = ${(mu * m * G).toFixed(1)} N`;
-    else if (currentModuleIndex === 1) lockedText = `✓ TERKUNCI — m = ${m.toFixed(1)} kg → w = ${(m * G).toFixed(1)} N`;
-    else lockedText = `✓ TERKUNCI — k = ${k.toFixed(1)} N/m`;
-    gestureIntent.textContent = lockedText;
-    gestureIntent.style.color = '#10B981';
-    setTimeout(() => {
-      if (gestureIntent.textContent === lockedText) gestureIntent.textContent = 'Tangan Terbuka';
-    }, 3000);
-    if (scaffoldingStage === 3 && conclusionTextEl) {
-      conclusionTextEl.innerHTML = learningModules[currentModuleIndex].getConclusion();
-    }
-  } else {
-    gestureIntent.textContent = 'Tangan Terbuka';
-    gestureIntent.style.color = '#10B981';
+function endPinch(silent = false) {
+  if (isDraggingBlock) {
+    labSim.release();
+    markChecklist('grab');
   }
-
+  if (isAdjustingParam && paramChangedDuringPinch && missions && STEPS[stepIdx]?.id === 'praktik' && !missions.done[1]) {
+    missions.done[1] = true;
+    showHint(`Nilai ${LESSONS[lessonIdx].practice.param.name} sudah diubah. Sekarang coba lagi!`, 3500);
+    renderPracticePanel();
+    updateNav();
+  }
+  if (!silent) setIntent('Tangan terbuka', '#10B981');
   isPinching = false;
   isDraggingBlock = false;
   isAdjustingParam = false;
-  paramAdjustFeedback = '';
+  paramChangedDuringPinch = false;
+}
+
+function setIntent(text, color) {
+  gestureIntent.textContent = text;
+  gestureIntent.style.color = color;
+}
+
+// ======================================================================
+// Panel peneliti (?peneliti)
+// ======================================================================
+function setupResearcherPanel() {
+  if (!IS_RESEARCHER) return;
+  const panel = $('researcher-panel');
+  panel.classList.remove('hidden');
+  $('researcher-toggle').addEventListener('click', () => panel.classList.toggle('collapsed'));
+  setText('session-count', String(loadJSON(SESSIONS_KEY, []).length));
+
+  const record = (label) => {
+    if (!latestLandmarks) return alert('Tangan belum terdeteksi kamera.');
+    gestureML.addUserGestureSample(latestLandmarks, label, {
+      participantId: participantLabel(),
+      moduleName: LESSONS[lessonIdx].title,
+      gestureTag: `manual_${label}`
+    });
+    setText('dataset-count', `${gestureML.userDataset.length} sampel | ${gestureML.experimentLogs.length} log`);
+  };
+  $('btn-rec-valid').addEventListener('click', () => record('tepat'));
+  $('btn-rec-invalid').addEventListener('click', () => record('tidak_tepat'));
+
+  $('btn-retrain-ml').addEventListener('click', async (e) => {
+    if (gestureML.userDataset.length === 0) return alert('Belum ada sampel gestur. Gunakan tombol + Tepat / + Tdk Tepat.');
+    e.target.disabled = true;
+    try {
+      setText('ml-status', 'Melatih ulang...', '#F59E0B');
+      const res = await gestureML.retrainFromUserDataset((ep, total, m) => setText('ml-status', `Epoch ${ep}/${total} (${m.accuracy}%)`));
+      if (res.ok) setText('ml-status', `TF.js Terlatih (${res.metrics.accuracy}%)`, '#10B981');
+      else alert(res.message);
+    } finally {
+      e.target.disabled = false;
+    }
+  });
+
+  const tag = () => (user ? user.name.replace(/\s+/g, '_') : 'anonim');
+  $('btn-export-csv').addEventListener('click', () => {
+    downloadFile(`dataset_gestur_${tag()}.csv`, gestureML.exportGestureDatasetCSV(), 'text/csv');
+    downloadFile(`log_interaksi_${tag()}.csv`, gestureML.exportExperimentLogsCSV(), 'text/csv');
+    downloadFile(`percobaan_${tag()}.csv`, gestureML.exportObservationsCSV(), 'text/csv');
+  });
+  $('btn-export-json').addEventListener('click', () => {
+    downloadFile(`dataset_lengkap_${tag()}.json`, gestureML.exportAllDatasetsJSON(), 'application/json');
+  });
+  $('btn-export-sessions').addEventListener('click', exportAllSessions);
+}
+
+function updateResearcherML() {
+  if (!IS_RESEARCHER) return;
+  const r = latestMLResult;
+  if (r.label === 'tepat') setText('ml-class', 'Gestur Tepat (Valid)', '#10B981');
+  else if (r.rejectedByThreshold) setText('ml-class', 'Ditolak (< 75%)', '#F59E0B');
+  else setText('ml-class', 'Gestur Tidak Tepat', '#EF4444');
+  setText('ml-confidence', `${r.confidence}%`);
+  setText('ml-fps', `${r.latencyMs} ms | ${lastAvgFps} FPS`);
+}
+
+function exportAllSessions() {
+  const all = loadJSON(SESSIONS_KEY, []);
+  if (!all.length) return alert('Belum ada sesi yang tersimpan di perangkat ini.');
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const stepIds = STEPS.map((s) => s.id);
+
+  const sesi = [
+    ['id', 'nama', 'kelas', 'materi', 'mulai', 'selesai', 'durasiDetik', 'skorAwal', 'skorAkhir', 'jumlahPercobaan', 'percobaanValid', ...stepIds.map((s) => `detik_${s}`)].join(','),
+    ...all.map((s) =>
+      [
+        s.id, q(s.nama), q(s.kelas), q(s.materi), s.mulai, s.selesai, s.durasiDetik, s.skorAwal ?? '', s.skorAkhir ?? '',
+        s.percobaan.length, s.percobaan.filter((p) => p.valid).length,
+        ...stepIds.map((id) => s.durasiLangkahDetik?.[id] ?? '')
+      ].join(',')
+    )
+  ].join('\n');
+
+  const percobaan = [
+    ['sesiId', 'nama', 'kelas', 'materi', 'no', 'valid', 'status', 'input', 'terukur', 'teori', 'selisihPersen', 'dataJSON'].join(','),
+    ...all.flatMap((s) =>
+      s.percobaan.map((p) =>
+        [s.id, q(s.nama), q(s.kelas), q(s.materi), p.no, p.valid, q(p.status), q(p.input), q(p.terukur), q(p.teori), p.selisihPersen ?? '', q(JSON.stringify(p.data))].join(',')
+      )
+    )
+  ].join('\n');
+
+  downloadFile('semua_sesi.csv', sesi, 'text/csv');
+  downloadFile('semua_percobaan.csv', percobaan, 'text/csv');
+}
+
+// ======================================================================
+// Util
+// ======================================================================
+function participantLabel() {
+  return user ? `${user.name}${user.kelas ? ` (${user.kelas})` : ''}` : 'anonim';
+}
+
+function setText(id, text, color) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = text;
+  if (color) el.style.color = color;
+}
+
+function loadJSON(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJSON(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function downloadFile(filename, content, mimeType) {
+  // BOM agar Excel membaca karakter μ, θ, Δ dengan benar
+  const blob = new Blob(['﻿' + content], { type: `${mimeType};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function ease(k) {
+  return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
 }
