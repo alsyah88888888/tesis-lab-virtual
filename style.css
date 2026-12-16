@@ -476,6 +476,131 @@ body.touchless-mode {
   gap: 5px;
 }
 
+/* ---------- Papan Skor & Rapor Praktikum ---------- */
+.score-board {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .score-board { grid-template-columns: 1fr; }
+}
+.board-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-top: 3px solid var(--brand-primary);
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+}
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.board-head h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grade-pill {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+}
+.grade-pill.grade-a { background: var(--ok-soft); color: var(--ok); }
+.grade-pill.grade-b { background: var(--brand-soft); color: var(--brand-primary); }
+.grade-pill.grade-c { background: var(--warn-soft); color: var(--warn); }
+.grade-pill.grade-d { background: var(--err-soft); color: var(--err); }
+
+.board-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.board-kpi {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: 9px;
+  padding: 12px 14px;
+}
+.board-kpi span {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+.board-kpi strong {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  color: var(--ink-primary);
+}
+.board-progress {
+  height: 7px;
+  background: var(--bg-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.board-progress > div {
+  height: 100%;
+  background: var(--brand-primary);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.board-feedback {
+  background: var(--bg-paper);
+  border-left: 3px solid var(--brand-primary);
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  margin-bottom: 12px;
+}
+.board-feedback b { color: var(--ink-primary); }
+
+.leader-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.leader-table th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 7px 6px;
+}
+.leader-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border-line);
+  color: var(--ink-primary);
+}
+.leader-table tr.me td {
+  background: var(--brand-soft);
+  font-weight: 700;
+}
+.leader-table td.num, .leader-table th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
 /* =====================================================================
    Bar Atas Pelajaran & Stepper
    ===================================================================== */

@@ -87,6 +87,7 @@ const screenLesson = $('screen-lesson');
 const loginCard = $('login-card');
 const modulePicker = $('module-picker');
 const moduleCards = $('module-cards');
+const scoreBoard = $('score-board');
 const helloText = $('hello-text');
 
 const lessonTitle = $('lesson-title');
@@ -159,6 +160,10 @@ function setupHome() {
     const card = e.target.closest('[data-lesson]');
     if (card) startLesson(Number(card.dataset.lesson));
   });
+  scoreBoard?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-retry-lesson]');
+    if (btn) startLesson(Number(btn.dataset.retryLesson));
+  });
 }
 
 function showHome() {
@@ -177,7 +182,8 @@ function showHome() {
   modulePicker.classList.remove('hidden');
   helloText.textContent = `Selamat datang, ${user.name.split(' ')[0]}`;
 
-  const mine = loadJSON(SESSIONS_KEY, []).filter((s) => s.nama === user.name && s.kelas === user.kelas);
+  const allSessions = loadJSON(SESSIONS_KEY, []);
+  const mine = allSessions.filter((s) => s.nama === user.name && s.kelas === user.kelas);
   moduleCards.innerHTML = LESSONS.map((l, i) => {
     const done = mine.filter((s) => s.materi === l.title);
     const best = done.length ? Math.max(...done.map((s) => s.skorAkhir ?? 0)) : null;
@@ -194,6 +200,130 @@ function showHome() {
         <span class="mc-go">${done.length ? 'Ulangi' : 'Mulai'} <i class="ph ph-arrow-right"></i></span>
       </button>`;
   }).join('');
+
+  renderScoreBoard(allSessions, mine);
+}
+
+function renderScoreBoard(allSessions, mine) {
+  if (!scoreBoard) return;
+  if (!allSessions.length) {
+    scoreBoard.classList.add('hidden');
+    return;
+  }
+  scoreBoard.classList.remove('hidden');
+
+  // Hitung rapor pribadi praktikan aktif
+  let totalGot = 0;
+  let totalMax = 0;
+  let completedMods = 0;
+  let lowestIdx = -1;
+  let lowestPct = 101;
+  const perMod = LESSONS.map((l, idx) => {
+    const list = mine.filter((s) => s.materi === l.title);
+    if (!list.length) return { idx, title: l.title, done: false, best: 0, max: l.quiz.length, pct: null };
+    completedMods++;
+    const best = Math.max(...list.map((s) => s.skorAkhir ?? 0));
+    const pct = Math.round((best / l.quiz.length) * 100);
+    totalGot += best;
+    totalMax += l.quiz.length;
+    if (pct < lowestPct) {
+      lowestPct = pct;
+      lowestIdx = idx;
+    }
+    return { idx, title: l.title, done: true, best, max: l.quiz.length, pct };
+  });
+
+  const avgScore = totalMax > 0 ? Math.round((totalGot / totalMax) * 100) : 0;
+  const validTrials = mine.reduce((sum, s) => sum + (s.percobaan || []).filter((p) => p.valid).length, 0);
+  const grade =
+    completedMods === 0
+      ? { code: '—', label: 'Belum ada nilai', cls: '' }
+      : avgScore >= 85
+        ? { code: 'A', label: 'Sangat Baik', cls: 'grade-a' }
+        : avgScore >= 70
+          ? { code: 'B', label: 'Baik', cls: 'grade-b' }
+          : avgScore >= 55
+            ? { code: 'C', label: 'Cukup', cls: 'grade-c' }
+            : { code: 'D', label: 'Perlu Latihan', cls: 'grade-d' };
+
+  let feedbackMsg = 'Mulai kerjakan salah satu modul di atas untuk melihat rapor dan rekomendasi belajarmu.';
+  if (completedMods > 0 && completedMods < LESSONS.length) {
+    const nextMod = perMod.find((m) => !m.done);
+    feedbackMsg = `Kamu sudah menyelesaikan <b>${completedMods} dari ${LESSONS.length} modul</b> dengan skor sementara <b>${avgScore}/100</b>. Lanjutkan ke modul <b>${nextMod.title}</b> untuk melengkapi rapor praktikum.`;
+  } else if (completedMods === LESSONS.length) {
+    if (avgScore >= 85) {
+      feedbackMsg = `Selamat, <b>${escapeHTML(user.name)}</b>! Seluruh modul tuntas dengan nilai sangat baik (<b>${avgScore}/100</b>). Pemahaman konsep Gaya Gesek, Tegangan Tali, dan Gaya Pegas sudah sangat kuat.`;
+    } else {
+      feedbackMsg = `Seluruh modul telah selesai dengan nilai akhir <b>${avgScore}/100</b>. Disarankan mengulang modul <b>${LESSONS[lowestIdx].title}</b> (${lowestPct}/100) untuk meningkatkan pemahaman konsep.`;
+    }
+  }
+
+  // Hitung Papan Peringkat Praktikan (semua peserta di perangkat ini)
+  const byPerson = new Map();
+  for (const s of allSessions) {
+    const key = `${s.nama}|||${s.kelas || ''}`;
+    if (!byPerson.has(key)) byPerson.set(key, { nama: s.nama, kelas: s.kelas || '-', mods: {} });
+    const entry = byPerson.get(key);
+    const prev = entry.mods[s.materi] ?? -1;
+    entry.mods[s.materi] = Math.max(prev, s.skorAkhir ?? 0);
+  }
+  const boardRows = [...byPerson.values()]
+    .map((p) => {
+      let got = 0;
+      let mx = 0;
+      let done = 0;
+      for (const l of LESSONS) {
+        if (p.mods[l.title] != null) {
+          got += p.mods[l.title];
+          mx += l.quiz.length;
+          done++;
+        }
+      }
+      const score = mx > 0 ? Math.round((got / mx) * 100) : 0;
+      return { nama: p.nama, kelas: p.kelas, done, score };
+    })
+    .sort((a, b) => b.score - a.score || b.done - a.done)
+    .slice(0, 8);
+
+  const retryBtn =
+    completedMods === LESSONS.length && lowestIdx >= 0 && lowestPct < 100
+      ? `<button type="button" class="btn-ghost small" data-retry-lesson="${lowestIdx}"><i class="ph ph-arrow-counter-clockwise"></i> Perbaiki Nilai ${LESSONS[lowestIdx].title}</button>`
+      : '';
+
+  scoreBoard.innerHTML = `
+    <div class="board-card">
+      <div class="board-head">
+        <h3><i class="ph ph-exam"></i> Rapor Hasil Praktikum</h3>
+        <span class="grade-pill ${grade.cls}">${grade.code !== '—' ? `Predikat ${grade.code} · ${grade.label}` : grade.label}</span>
+      </div>
+      <div class="board-progress"><div style="width:${Math.round((completedMods / LESSONS.length) * 100)}%"></div></div>
+      <div class="board-kpis">
+        <div class="board-kpi"><span>Nilai Akhir</span><strong>${completedMods ? `${avgScore}/100` : '—'}</strong></div>
+        <div class="board-kpi"><span>Modul Selesai</span><strong>${completedMods}/${LESSONS.length}</strong></div>
+        <div class="board-kpi"><span>Percobaan Valid</span><strong>${validTrials}</strong></div>
+      </div>
+      <div class="board-feedback">${feedbackMsg}</div>
+      ${retryBtn}
+    </div>
+    <div class="board-card">
+      <div class="board-head">
+        <h3><i class="ph ph-ranking"></i> Papan Skor Praktikan</h3>
+        <span class="grade-pill">${boardRows.length} Praktikan</span>
+      </div>
+      <table class="leader-table">
+        <thead>
+          <tr><th>#</th><th>Nama</th><th>Kelas</th><th class="num">Modul</th><th class="num">Skor</th></tr>
+        </thead>
+        <tbody>
+          ${boardRows
+            .map((r, i) => {
+              const isMe = r.nama === user.name && r.kelas === (user.kelas || '-');
+              return `<tr class="${isMe ? 'me' : ''}"><td>${i + 1}</td><td>${escapeHTML(r.nama)}</td><td>${escapeHTML(r.kelas)}</td><td class="num">${r.done}/${LESSONS.length}</td><td class="num">${r.score}</td></tr>`;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>`;
 }
 
 // ======================================================================
