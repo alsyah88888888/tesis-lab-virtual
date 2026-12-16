@@ -216,6 +216,7 @@ function startLesson(idx) {
     post: { answers: [], submitted: false, score: null },
     finishPhase: 'post',
     trials: [],
+    feedback: { ease: 0, visual: 0, helpful: 0, note: '', score: null, submitted: false },
     saved: false
   };
   Object.assign(labSim.params, DEFAULT_PARAMS);
@@ -339,6 +340,9 @@ function setupLessonNav() {
   // Delegasi klik di dalam kartu & panel
   readingCard.addEventListener('click', (e) => {
     if (e.target.closest('#btn-submit-quiz')) submitQuiz();
+    const starBtn = e.target.closest('.star-btn');
+    if (starBtn) onRatingPick(starBtn.dataset.aspect, Number(starBtn.dataset.val));
+    if (e.target.closest('#btn-submit-rating')) submitRating();
   });
   readingCard.addEventListener('change', (e) => {
     if (e.target.matches('.quiz-opt input')) onQuizAnswer(e.target);
@@ -577,7 +581,82 @@ function renderSummary() {
     ${reflect ? `<div class="reflect"><i class="ph ph-chat-circle-text"></i><p><b>Dari percobaanmu sendiri:</b> ${reflect}</p></div>` : ''}
     <h3 class="table-title">Semua percobaanmu</h3>
     ${trialTable(session.trials, 99)}
-    <p class="muted small" id="sync-status">${getWebhookUrl() ? 'Menyimpan hasil ke perangkat dan mengirim ke server penelitian...' : 'Hasil ini sudah tersimpan di perangkat ini.'}</p>`;
+    ${renderRatingBlock()}
+    <p class="muted small" id="sync-status">${getWebhookUrl() ? 'Hasil tersimpan di perangkat dan dikirim ke Google Sheets.' : 'Hasil ini sudah tersimpan di perangkat ini.'}</p>`;
+}
+
+function renderRatingBlock() {
+  const fb = session.feedback || { ease: 0, visual: 0, helpful: 0, note: '', score: null, submitted: false };
+  if (fb.submitted) {
+    const cat = fb.score > 80 ? 'Sangat Baik' : fb.score >= 68 ? 'Baik' : fb.score >= 51 ? 'Cukup' : 'Perlu Perbaikan';
+    return `
+      <div class="rating-box">
+        <div class="rating-done">
+          <i class="ph ph-check-circle" style="font-size:1.4rem"></i>
+          <span>Terima kasih! Penilaian Anda untuk aplikasi ini (Skor ${fb.score}/100 · ${cat}) telah tersimpan.</span>
+        </div>
+      </div>`;
+  }
+  const aspects = [
+    ['ease', 'Kemudahan penggunaan kontrol gestur (1–5)'],
+    ['visual', 'Kejelasan visualisasi vektor & data fisika (1–5)'],
+    ['helpful', 'Manfaat aplikasi dalam memahami konsep gaya (1–5)']
+  ];
+  const ready = fb.ease > 0 && fb.visual > 0 && fb.helpful > 0;
+  const liveScore = ready ? Math.round(((fb.ease + fb.visual + fb.helpful) / 15) * 100) : null;
+  return `
+    <div class="rating-box">
+      <div class="rating-head">
+        <h3>Penilaian Aplikasi (Skor Praktikan)</h3>
+        <span class="rating-live-score">${liveScore != null ? `Skor: ${liveScore}/100` : 'Pilih 1–5'}</span>
+      </div>
+      <div class="rating-rows">
+        ${aspects
+          .map(
+            ([key, label]) => `
+          <div class="rating-row">
+            <span>${label}</span>
+            <div class="rating-stars">
+              ${[1, 2, 3, 4, 5]
+                .map((v) => `<button type="button" class="star-btn ${fb[key] === v ? 'on' : ''}" data-aspect="${key}" data-val="${v}">${v}</button>`)
+                .join('')}
+            </div>
+          </div>`
+          )
+          .join('')}
+      </div>
+      <input type="text" id="input-rating-note" class="rating-note" placeholder="Saran atau kendala singkat (opsional)..." value="${escapeHTML(fb.note || '')}" />
+      <button type="button" id="btn-submit-rating" class="btn-primary" ${ready ? '' : 'disabled'}>Kirim Penilaian Aplikasi</button>
+    </div>`;
+}
+
+function onRatingPick(aspect, val) {
+  if (!session?.feedback || session.feedback.submitted) return;
+  const noteEl = $('input-rating-note');
+  if (noteEl) session.feedback.note = noteEl.value;
+  session.feedback[aspect] = val;
+  renderSummary();
+}
+
+function submitRating() {
+  const fb = session?.feedback;
+  if (!fb || fb.submitted || !(fb.ease && fb.visual && fb.helpful)) return;
+  const noteEl = $('input-rating-note');
+  fb.note = noteEl ? noteEl.value.trim() : '';
+  fb.score = Math.round(((fb.ease + fb.visual + fb.helpful) / 15) * 100);
+  fb.submitted = true;
+
+  // Perbarui sesi yang tersimpan & kirim ulang penilaian ke Google Sheets
+  const all = loadJSON(SESSIONS_KEY, []);
+  const rec = all.find((s) => s.id === session.id);
+  if (rec) {
+    rec.skorAplikasi = fb.score;
+    rec.penilaian = { kemudahan: fb.ease, visual: fb.visual, manfaat: fb.helpful, catatan: fb.note };
+    rec.synced = false;
+    saveJSON(SESSIONS_KEY, all);
+    syncPendingSessions();
+  }
+  renderSummary();
 }
 
 function getWebhookUrl() {
@@ -1315,10 +1394,10 @@ function exportAllSessions() {
   const stepIds = STEPS.map((s) => s.id);
 
   const sesi = [
-    ['id', 'nama', 'kelas', 'materi', 'mulai', 'selesai', 'durasiDetik', 'skorAwal', 'skorAkhir', 'jumlahPercobaan', 'percobaanValid', ...stepIds.map((s) => `detik_${s}`)].join(','),
+    ['id', 'nama', 'kelas', 'materi', 'mulai', 'selesai', 'durasiDetik', 'skorAwal', 'skorAkhir', 'skorAplikasi', 'jumlahPercobaan', 'percobaanValid', ...stepIds.map((s) => `detik_${s}`)].join(','),
     ...all.map((s) =>
       [
-        s.id, q(s.nama), q(s.kelas), q(s.materi), s.mulai, s.selesai, s.durasiDetik, s.skorAwal ?? '', s.skorAkhir ?? '',
+        s.id, q(s.nama), q(s.kelas), q(s.materi), s.mulai, s.selesai, s.durasiDetik, s.skorAwal ?? '', s.skorAkhir ?? '', s.skorAplikasi ?? '',
         s.percobaan.length, s.percobaan.filter((p) => p.valid).length,
         ...stepIds.map((id) => s.durasiLangkahDetik?.[id] ?? '')
       ].join(',')
