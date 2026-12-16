@@ -1270,6 +1270,11 @@ function setupResearcherPanel() {
     downloadFile(`dataset_lengkap_${tag()}.json`, gestureML.exportAllDatasetsJSON(), 'application/json');
   });
   $('btn-export-sessions').addEventListener('click', exportAllSessions);
+  $('btn-open-sheets')?.addEventListener('click', () => {
+    const url = getWebhookUrl();
+    if (!url) return alert('URL Google Sheets belum dikonfigurasi.');
+    window.open(url, '_blank', 'noopener');
+  });
 }
 
 function updateResearcherML() {
