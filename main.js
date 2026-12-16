@@ -537,6 +537,11 @@ function submitQuiz() {
     preTestScore: session.pre.score,
     postTestScore: session.post.score
   });
+  // Begitu Kuis Akhir dikirim, langsung simpan & kirim ke Google Sheets tanpa menunggu klik Ringkasan
+  if (phase === 'post' && !session.saved) {
+    const totalMs = Object.values(session.stepMs).reduce((a, b) => a + b, 0) + (Date.now() - session.stepEnteredAt);
+    saveSession(totalMs);
+  }
   renderQuiz(phase);
   updateNav();
 }
@@ -617,17 +622,18 @@ function saveSession(totalMs) {
   syncPendingSessions();
 }
 
-async function syncPendingSessions() {
+async function syncPendingSessions(forceAll = false) {
   const url = getWebhookUrl();
-  if (!url) return;
+  if (!url) return { ok: false, count: 0, error: 'URL Google Sheets kosong' };
   const all = loadJSON(SESSIONS_KEY, []);
-  const pending = all.filter((s) => !s.synced);
+  const pending = forceAll ? all : all.filter((s) => !s.synced);
   if (!pending.length) {
     setText('sync-status', 'Hasil tersimpan di perangkat dan sudah terkirim ke Google Sheets.');
-    return;
+    return { ok: true, count: 0 };
   }
 
-  let changed = false;
+  let sent = 0;
+  let lastErr = null;
   for (const item of pending) {
     try {
       const res = await fetch(url, {
@@ -640,17 +646,19 @@ async function syncPendingSessions() {
       const json = await res.json().catch(() => ({ ok: true }));
       if (json.ok === false) throw new Error(json.error || 'Apps Script error');
       item.synced = true;
-      changed = true;
+      sent++;
     } catch (err) {
+      lastErr = String(err);
       console.warn('Gagal mengirim sesi ke Google Sheets:', err);
-      setText('sync-status', 'Tersimpan lokal. Gagal kirim ke Google Sheets (cek izin Deployment Apps Script: "Siapa saja").');
+      setText('sync-status', `Tersimpan lokal. Gagal kirim ke Google Sheets (${lastErr}).`);
       break;
     }
   }
-  if (changed) {
+  if (sent > 0) {
     saveJSON(SESSIONS_KEY, all);
-    setText('sync-status', 'Hasil tersimpan di perangkat dan berhasil dikirim ke Google Sheets.');
+    setText('sync-status', `Hasil tersimpan di perangkat dan berhasil dikirim ke Google Sheets (${sent} sesi).`);
   }
+  return { ok: !lastErr, count: sent, error: lastErr };
 }
 
 // ---------------------------------------------------------- 2. Cara Pakai
@@ -1270,6 +1278,18 @@ function setupResearcherPanel() {
     downloadFile(`dataset_lengkap_${tag()}.json`, gestureML.exportAllDatasetsJSON(), 'application/json');
   });
   $('btn-export-sessions').addEventListener('click', exportAllSessions);
+  $('btn-sync-sheets')?.addEventListener('click', async (e) => {
+    const all = loadJSON(SESSIONS_KEY, []);
+    if (!all.length) return alert('Belum ada sesi tersimpan di perangkat ini.');
+    e.target.disabled = true;
+    try {
+      const res = await syncPendingSessions(true);
+      if (res.ok) alert(`Berhasil mengirim ${res.count} sesi ke Google Sheets!`);
+      else alert(`Gagal mengirim ke Google Sheets: ${res.error}`);
+    } finally {
+      e.target.disabled = false;
+    }
+  });
   $('btn-open-sheets')?.addEventListener('click', () => {
     const url = getWebhookUrl();
     if (!url) return alert('URL Google Sheets belum dikonfigurasi.');
