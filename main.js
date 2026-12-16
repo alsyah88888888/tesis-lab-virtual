@@ -12,6 +12,10 @@ const HAND_CONNECTIONS = window.HAND_CONNECTIONS;
 // ======================================================================
 const USER_KEY = 'labvirtual.user';
 const SESSIONS_KEY = 'labvirtual.sessions';
+const WEBHOOK_KEY = 'labvirtual.webhook';
+// Tempel URL Web App Google Apps Script Anda di bawah ini agar data siswa otomatis masuk ke Google Sheets:
+// Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
+const SHEETS_WEBHOOK_URL = '';
 const IS_RESEARCHER = new URLSearchParams(location.search).has('peneliti');
 const CAMERA_STEPS = new Set(['carapakai', 'contoh', 'praktik']);
 const DEFAULT_PARAMS = { mu: 0.3, m: 5, k: 20 };
@@ -115,6 +119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupResearcherPanel();
   showHome();
   setInterval(tick, 100);
+  syncPendingSessions();
 
   try {
     const metrics = await gestureML.init();
@@ -567,11 +572,19 @@ function renderSummary() {
     ${reflect ? `<div class="reflect"><i class="ph ph-chat-circle-text"></i><p><b>Dari percobaanmu sendiri:</b> ${reflect}</p></div>` : ''}
     <h3 class="table-title">Semua percobaanmu</h3>
     ${trialTable(session.trials, 99)}
-    <p class="muted small">Hasil ini sudah tersimpan di perangkat ini.</p>`;
+    <p class="muted small" id="sync-status">${getWebhookUrl() ? 'Menyimpan hasil ke perangkat dan mengirim ke server penelitian...' : 'Hasil ini sudah tersimpan di perangkat ini.'}</p>`;
+}
+
+function getWebhookUrl() {
+  return (SHEETS_WEBHOOK_URL || loadJSON(WEBHOOK_KEY, '') || '').trim();
 }
 
 function saveSession(totalMs) {
   const all = loadJSON(SESSIONS_KEY, []);
+  const logs = gestureML.experimentLogs || [];
+  const validLat = logs.map((l) => Number(l.latencyMs)).filter((v) => v > 0);
+  const avgLatencyMs = validLat.length ? Number((validLat.reduce((a, b) => a + b, 0) / validLat.length).toFixed(2)) : null;
+
   all.push({
     id: session.id,
     nama: session.nama,
@@ -585,6 +598,9 @@ function saveSession(totalMs) {
     skorAkhir: session.post.score,
     jawabanAwal: session.pre.answers,
     jawabanAkhir: session.post.answers,
+    avgLatencyMs,
+    avgFps: lastAvgFps || null,
+    synced: false,
     percobaan: session.trials.map((t) => ({
       no: t.no,
       valid: t.valid,
@@ -599,6 +615,41 @@ function saveSession(totalMs) {
   saveJSON(SESSIONS_KEY, all);
   session.saved = true;
   setText('session-count', String(all.length));
+  syncPendingSessions();
+}
+
+async function syncPendingSessions() {
+  const url = getWebhookUrl();
+  if (!url) return;
+  const all = loadJSON(SESSIONS_KEY, []);
+  const pending = all.filter((s) => !s.synced);
+  if (!pending.length) {
+    setText('sync-status', 'Hasil tersimpan di perangkat dan sudah terkirim ke Google Sheets.');
+    return;
+  }
+
+  let changed = false;
+  for (const item of pending) {
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        keepalive: true,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(item)
+      });
+      item.synced = true;
+      changed = true;
+    } catch (err) {
+      console.warn('Gagal mengirim sesi ke Google Sheets (akan dicoba lagi):', err);
+      setText('sync-status', 'Hasil tersimpan di perangkat (menunggu koneksi untuk kirim ke Google Sheets).');
+      break;
+    }
+  }
+  if (changed) {
+    saveJSON(SESSIONS_KEY, all);
+    setText('sync-status', 'Hasil tersimpan di perangkat dan berhasil dikirim ke Google Sheets.');
+  }
 }
 
 // ---------------------------------------------------------- 2. Cara Pakai
