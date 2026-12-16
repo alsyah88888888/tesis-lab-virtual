@@ -565,7 +565,7 @@ body.touchless-mode {
 .example-box p { line-height: 1.85; font-family: var(--font-mono); font-size: 0.9rem; color: var(--ink-primary); }
 .slider-row {
   display: grid;
-  grid-template-columns: 135px 1fr 78px;
+  grid-template-columns: 150px 1fr 78px;
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;

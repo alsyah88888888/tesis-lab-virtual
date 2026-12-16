@@ -62,6 +62,8 @@ let lastAvgFps = 0;
 
 // Langkah "Cara Pakai"
 let checklist = null;
+// Nilai slider "Coba sendiri" per modul agar bisa diterapkan ke Contoh
+let calcValues = {};
 // Langkah "Contoh"
 let demo = { token: 0, phase: -1, result: null, waiting: null };
 // Langkah "Praktik"
@@ -258,15 +260,19 @@ function enterStep() {
     if (session.finishPhase === 'summary') renderSummary();
     else renderQuiz('post');
   } else if (step === 'carapakai') {
+    labSim.resize();
     labSim.setModule(lessonIdx);
     checklist = { hand: false, pinch: false, grab: false, fist: false };
     inputMode = 'practice';
     ensureCamera();
     renderGesturePractice();
   } else if (step === 'contoh') {
+    labSim.resize();
+    canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
     renderDemoPanel();
     runDemo();
   } else if (step === 'praktik') {
+    labSim.resize();
     labSim.setModule(lessonIdx);
     labSim.trialNo[lessonIdx] = 0;
     session.trials = [];
@@ -408,14 +414,16 @@ function renderFormula() {
       <div class="calc-box">
         <h3><i class="ph ph-sliders-horizontal"></i> Coba sendiri</h3>
         ${f.sliders
-          .map(
-            (s) => `
+          .map((s) => {
+            const saved = calcValues[lessonIdx]?.[s.key];
+            const val = saved != null ? saved : s.value;
+            return `
           <label class="slider-row">
             <span>${s.label}</span>
-            <input type="range" data-key="${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.value}" />
+            <input type="range" data-key="${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}" />
             <b data-val="${s.key}"></b>
-          </label>`
-          )
+          </label>`;
+          })
           .join('')}
         <div class="calc-out" id="calc-out"></div>
       </div>
@@ -428,14 +436,20 @@ function updateCalc() {
   const vals = {};
   for (const s of f.sliders) {
     const input = readingCard.querySelector(`input[data-key="${s.key}"]`);
+    if (!input) continue;
     vals[s.key] = Number(input.value);
     const decimals = s.step < 0.1 ? 2 : s.step < 1 ? 1 : 0;
-    readingCard.querySelector(`[data-val="${s.key}"]`).textContent = `${fmt(vals[s.key], decimals)} ${s.unit}`;
+    const valEl = readingCard.querySelector(`[data-val="${s.key}"]`);
+    if (valEl) valEl.textContent = `${fmt(vals[s.key], decimals)} ${s.unit}`.trim();
   }
-  $('calc-out').innerHTML = f
-    .compute(vals)
-    .map(([k, v]) => `<div class="calc-row"><span>${k}</span><strong>${v}</strong></div>`)
-    .join('');
+  calcValues[lessonIdx] = vals;
+  const outEl = $('calc-out');
+  if (outEl) {
+    outEl.innerHTML = f
+      .compute(vals)
+      .map(([k, v]) => `<div class="calc-row"><span>${k}</span><strong>${v}</strong></div>`)
+      .join('');
+  }
 }
 
 // ------------------------------------------------------- 5 & 7. Kuis
@@ -639,7 +653,7 @@ function renderDemoPanel() {
         ? `<div class="demo-result">
             <h4>Hasilnya tercatat di tabel seperti ini:</h4>
             ${trialTable([r], 1)}
-            <p>${lesson.demo.explain(r)}</p>
+            <p>${r.data && Object.keys(r.data).length ? lesson.demo.explain(r) : 'Demonstrasi selesai. Tekan <b>Putar ulang contoh</b> untuk menonton ulang, atau tekan <b>Lanjut</b>.'}</p>
           </div>`
         : demo.phase >= 3
           ? '<p class="muted">Tunggu sebentar sampai pengukuran selesai...</p>'
@@ -662,6 +676,10 @@ async function runDemo() {
   demo.result = null;
   inputMode = 'demo';
   Object.assign(labSim.params, DEFAULT_PARAMS);
+  const cv = calcValues[lessonIdx] || {};
+  if (cv.m != null) labSim.params.m = cv.m;
+  if (cv.mu != null) labSim.params.mu = cv.mu;
+  if (cv.k != null) labSim.params.k = cv.k;
   labSim.setModule(lessonIdx);
   renderDemoPanel();
   updateNav();
@@ -685,12 +703,17 @@ async function runDemo() {
   if (!alive()) return;
 
   let end = o;
+  let demoV0 = 3;
   if (lessonIdx === 0) {
-    // Geser 1 m ke kanan dalam 0,3 s (≈ 3,3 m/s), lalu lepas
+    // Gunakan v0 dari slider "Coba sendiri", dibatasi agar tidak menabrak dinding
+    const maxSafeV0 = Math.sqrt(2 * labSim.params.mu * 9.8 * 7.5);
+    demoV0 = clamp(cv.v0 != null ? cv.v0 : 3, 0.8, Math.min(5, maxSafeV0));
     end = { x: o.x + 1.0 * labSim.ppm, y: o.y };
     await animateHand(o, end, 300, true, true, alive, 'linear');
   } else if (lessonIdx === 1) {
-    // Tarik bandul menyusuri busur sampai 30°
+    // Gunakan sudut dari slider "Coba sendiri" (default 30°)
+    const targetDeg = clamp(cv.th != null ? cv.th : 30, 10, 55);
+    const targetRad = (targetDeg * Math.PI) / 180;
     const a = labSim.anchor;
     const Lpx = labSim.L * labSim.ppm;
     const t0 = performance.now();
@@ -698,7 +721,7 @@ async function runDemo() {
       const frame = (t) => {
         if (!alive()) return resolve();
         const k = Math.min((t - t0) / 1200, 1);
-        const th = (Math.PI / 6) * ease(k);
+        const th = targetRad * ease(k);
         end = { x: a.x + Math.sin(th) * Lpx, y: a.y + Math.cos(th) * Lpx };
         labSim.setHand(end.x, end.y, true);
         labSim.drag(end.x, end.y, t);
@@ -709,7 +732,10 @@ async function runDemo() {
     });
     await sleep(500);
   } else {
-    end = { x: o.x + 0.8 * labSim.ppm, y: o.y };
+    // Gunakan simpangan dari slider "Coba sendiri" (default 0,8 m, hindari 0)
+    const rawDx = cv.dx != null && Math.abs(cv.dx) >= 0.2 ? cv.dx : 0.8;
+    const demoDx = clamp(rawDx, -1.4, 1.4);
+    end = { x: o.x + demoDx * labSim.ppm, y: o.y };
     await animateHand(o, end, 1000, true, true, alive);
     await sleep(400);
   }
@@ -719,9 +745,9 @@ async function runDemo() {
   const resultPromise = new Promise((resolve) => {
     demo.waiting = resolve;
     // Pengaman: jangan menunggu selamanya kalau pengukuran tidak selesai
-    setTimeout(() => alive() && demo.waiting === resolve && resolve(null), 12000);
+    setTimeout(() => alive() && demo.waiting === resolve && resolve(null), 15000);
   });
-  labSim.release(lessonIdx === 0 ? { v0: 3 } : {});
+  labSim.release(lessonIdx === 0 ? { v0: demoV0 } : {});
   await animateHand(end, { x: end.x + 120, y: end.y - 200 }, 700, false, false, alive);
   labSim.setHand(null);
   if (!alive()) return;
@@ -730,9 +756,12 @@ async function runDemo() {
   const result = await resultPromise;
   if (!alive()) return;
   if (!result) {
-    demo.phase = -1;
-    cameraPanel.querySelector('.muted')?.remove();
-    return runDemo();
+    // Jika tab sempat tidak aktif sehingga animasi tertunda, izinkan pengguna lanjut/putar ulang
+    demo.phase = 4;
+    demo.result = { no: 1, valid: true, status: 'Selesai', paramText: '—', measuredText: '—', theoryText: '—', errorPct: 0, data: {} };
+    renderDemoPanel();
+    updateNav();
+    return;
   }
   demo.result = result;
   demo.phase = 4;
@@ -965,6 +994,7 @@ function onResults(results) {
   }
 
   canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+  if (inputMode !== 'practice') return;
   const hasHand = results.multiHandLandmarks && results.multiHandLandmarks.length > 0;
 
   if (!hasHand) {

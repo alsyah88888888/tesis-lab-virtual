@@ -68,7 +68,7 @@ export const LESSONS = [
       sliders: [
         { key: 'm', label: 'Massa m', min: 1, max: 20, step: 0.5, value: 5, unit: 'kg' },
         { key: 'mu', label: 'Koef. gesek μ', min: 0.05, max: 1, step: 0.05, value: 0.3, unit: '' },
-        { key: 'v0', label: 'Kecepatan awal v₀', min: 0.5, max: 5, step: 0.1, value: 3, unit: 'm/s' }
+        { key: 'v0', label: 'Kecepatan awal v<sub>0</sub>', min: 0.5, max: 5, step: 0.1, value: 3, unit: 'm/s' }
       ],
       compute: ({ m, mu, v0 }) => {
         const N = m * 9.8;
@@ -186,7 +186,7 @@ export const LESSONS = [
         'Bandul 5 kg dilepas dari sudut θ₀ = 30°.<br>w = 5 × 9,8 = <b>49 N</b><br>Di titik terjauh: T = 49 × cos30° = <b>42,4 N</b><br>Di titik terendah: T<sub>maks</sub> = 49 × (3 − 2 × 0,866) = <b>62,1 N</b>',
       sliders: [
         { key: 'm', label: 'Massa m', min: 1, max: 50, step: 1, value: 5, unit: 'kg' },
-        { key: 'th', label: 'Sudut awal θ₀', min: 5, max: 60, step: 1, value: 30, unit: '°' }
+        { key: 'th', label: 'Sudut awal θ<sub>0</sub>', min: 5, max: 60, step: 1, value: 30, unit: '°' }
       ],
       compute: ({ m, th }) => {
         const w = m * 9.8;
