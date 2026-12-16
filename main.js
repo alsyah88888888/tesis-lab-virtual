@@ -14,7 +14,7 @@ const USER_KEY = 'labvirtual.user';
 const SESSIONS_KEY = 'labvirtual.sessions';
 const WEBHOOK_KEY = 'labvirtual.webhook';
 // Tempel URL Web App Google Apps Script Anda di bawah ini agar data siswa otomatis masuk ke Google Sheets:
-const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzb2n9Nxsv9lzTQykA3HccCM9wihRt5BYGmPGtBblbdM9l5euU6o4EpjSE7rPGkueRGVg/exec';
+const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyS55w492Lf8qZ_DHQmeFvVCz2cPKueA0PpAiZCk0nKc1AiLptLc6Z1muxHgCwHmUQR/exec';
 const IS_RESEARCHER = new URLSearchParams(location.search).has('peneliti');
 const CAMERA_STEPS = new Set(['carapakai', 'contoh', 'praktik']);
 const DEFAULT_PARAMS = { mu: 0.3, m: 5, k: 20 };
