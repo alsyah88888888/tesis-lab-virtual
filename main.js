@@ -630,18 +630,20 @@ async function syncPendingSessions() {
   let changed = false;
   for (const item of pending) {
     try {
-      await fetch(url, {
+      const res = await fetch(url, {
         method: 'POST',
-        mode: 'no-cors',
-        keepalive: true,
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(item)
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json().catch(() => ({ ok: true }));
+      if (json.ok === false) throw new Error(json.error || 'Apps Script error');
       item.synced = true;
       changed = true;
     } catch (err) {
-      console.warn('Gagal mengirim sesi ke Google Sheets (akan dicoba lagi):', err);
-      setText('sync-status', 'Hasil tersimpan di perangkat (menunggu koneksi untuk kirim ke Google Sheets).');
+      console.warn('Gagal mengirim sesi ke Google Sheets:', err);
+      setText('sync-status', 'Tersimpan lokal. Gagal kirim ke Google Sheets (cek izin Deployment Apps Script: "Siapa saja").');
       break;
     }
   }
