@@ -973,8 +973,8 @@ body.touchless-mode {
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
-.camera-panel { left: 16px; }
-.data-panel { right: 16px; width: 330px; }
+.camera-panel { left: 16px; width: 390px; }
+.data-panel { right: 16px; width: 360px; }
 .camera-panel h3, .data-panel h3 {
   font-size: 0.96rem;
   font-weight: 700;
@@ -1042,14 +1042,37 @@ body.touchless-mode {
 .demo-steps li.done { color: #A7F3D0; }
 .demo-steps li.done .n { background: #059669; color: #FFFFFF; }
 .demo-result {
-  margin-top: 12px;
-  background: rgba(15, 118, 110, 0.22);
+  margin-top: 14px;
+  background: rgba(15, 118, 110, 0.2);
   border: 1px solid rgba(110, 231, 183, 0.35);
   border-radius: 10px;
-  padding: 12px;
+  padding: 14px;
 }
-.demo-result h4 { font-size: 0.86rem; margin-bottom: 8px; color: #A7F3D0; }
-.demo-result p { font-size: 0.85rem; line-height: 1.5; margin-top: 8px; color: var(--hud-text); }
+.demo-result h4 { font-size: 0.86rem; margin-bottom: 10px; color: #A7F3D0; }
+.demo-result p {
+  font-size: 0.86rem;
+  line-height: 1.8;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(110, 231, 183, 0.22);
+  color: #F1F5F9;
+}
+.demo-result .math-inline,
+.camera-panel .math-inline {
+  display: inline-block;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.camera-panel .katex { color: #F8FAFC; font-size: 0.94em; }
+.demo-result .katex { color: #A7F3D0; font-size: 0.96em; }
+.demo-eq-line {
+  display: block;
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
 
 .data-panel .table-title { color: #93C5FD; }
 .data-panel .phys-row {
@@ -1061,8 +1084,23 @@ body.touchless-mode {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .data-panel .phys-row strong { color: #6EE7B7; font-family: var(--font-mono); }
-.data-panel .obs-table th, .camera-panel .obs-table th { color: #9CA3AF; border-bottom-color: rgba(255, 255, 255, 0.16); }
-.data-panel .obs-table td, .camera-panel .obs-table td { color: #F9FAFB; border-bottom-color: rgba(255, 255, 255, 0.08); }
+.data-panel .obs-table, .camera-panel .obs-table { font-size: 0.78rem; }
+.data-panel .obs-table th, .camera-panel .obs-table th {
+  color: #9CA3AF;
+  border-bottom-color: rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
+  padding: 5px 5px;
+}
+.data-panel .obs-table td, .camera-panel .obs-table td {
+  color: #F9FAFB;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  padding: 6px 5px;
+  vertical-align: middle;
+}
+.data-panel .obs-table td:nth-child(n+3),
+.camera-panel .obs-table td:nth-child(n+3) {
+  white-space: nowrap;
+}
 .data-panel .obs-invalid td { color: #FCA5A5; }
 
 .hint-toast {

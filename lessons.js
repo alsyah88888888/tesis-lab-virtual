@@ -93,7 +93,7 @@ export const LESSONS = [
         `Panah oranye ${tex('f_k')} menunjuk ke kiri, berlawanan arah gerak. Balok melambat lalu berhenti.`
       ],
       explain: (r) =>
-        `Balok dilepas dengan kecepatan ${tex(`v_0 = ${fmt(r.data.v0, 2)}\\,\\text{m/s}`)} di lantai ${tex(`\\mu_k = ${fmt(r.data.mu, 2)}`)}. Balok berhenti setelah <b>${fmt(r.data.d, 2)} m</b>. Persamaan ${tex('d = \\frac{v_0^2}{2\\mu_k g}')} juga menghasilkan ${fmt(r.data.dTeori, 2)} m.`
+        `Balok dilepas dengan ${tex(`v_0 = ${fmt(r.data.v0, 2)}\\,\\text{m/s}`)} pada lantai ${tex(`\\mu_k = ${fmt(r.data.mu, 2)}`)}, dan berhenti setelah <b>${fmt(r.data.d, 2)} m</b>.<span class="demo-eq-line">${tex(`d = \\frac{v_0^2}{2\\mu_k g} = ${fmt(r.data.dTeori, 2)}\\,\\text{m}`)}</span>Hasil pengukuran simulasi sesuai dengan perhitungan teori.`
     },
 
     quiz: [
@@ -214,7 +214,7 @@ export const LESSONS = [
         `Perhatikan panah biru ${tex('T')}: paling panjang saat bandul melewati titik terendah.`
       ],
       explain: (r) =>
-        `Bandul ${tex(`m = ${fmt(r.data.m, 1)}\\,\\text{kg}`)} dilepas dari ${tex(`\\theta_0 = ${fmt(r.data.theta0Deg, 0)}^\\circ`)}. Tegangan maksimum terukur <b>${fmt(r.data.tMaxUkur, 1)} N</b> (lebih besar dari beratnya ${fmt(r.data.w, 1)} N), sesuai rumus ${tex('T_{\\text{maks}}')} (${fmt(r.data.tMaxTeori, 1)} N). Periode satu ayunan: ${fmt(r.data.periodUkur, 2)} s.`
+        `Bandul ${tex(`m = ${fmt(r.data.m, 1)}\\,\\text{kg}`)} dilepas dari ${tex(`\\theta_0 = ${fmt(r.data.theta0Deg, 0)}^\\circ`)}, dengan tegangan maksimum terukur <b>${fmt(r.data.tMaxUkur, 1)} N</b> (berat ${fmt(r.data.w, 1)} N) dan periode ${fmt(r.data.periodUkur, 2)} s.<span class="demo-eq-line">${tex(`T_{\\text{maks}} = m g (3 - 2\\cos\\theta_0) = ${fmt(r.data.tMaxTeori, 1)}\\,\\text{N}`)}</span>`
     },
 
     quiz: [
@@ -331,7 +331,7 @@ export const LESSONS = [
         `Panah hijau ${tex('F')} selalu mengarah ke titik setimbang, berlawanan dengan simpangan ${tex('\\Delta x')}.`
       ],
       explain: (r) =>
-        `Pegas ${tex(`k = ${fmt(r.data.k, 0)}\\,\\text{N/m}`)} ditarik ${tex(`|\\Delta x| = ${fmt(Math.abs(r.data.x0), 2)}\\,\\text{m}`)}, menghasilkan gaya pemulih maksimum ${fmt(r.data.fMax, 1)} N. Periode terukur <b>${fmt(r.data.periodUkur, 2)} s</b>, sesuai persamaan ${tex('T = 2\\pi\\sqrt{\\frac{m}{k}}')} (${fmt(r.data.periodTeori, 2)} s).`
+        `Pegas ${tex(`k = ${fmt(r.data.k, 0)}\\,\\text{N/m}`)} ditarik ${tex(`|\\Delta x| = ${fmt(Math.abs(r.data.x0), 2)}\\,\\text{m}`)}, gaya pemulih maksimum <b>${fmt(r.data.fMax, 1)} N</b>, dan periode terukur <b>${fmt(r.data.periodUkur, 2)} s</b>.<span class="demo-eq-line">${tex(`T = 2\\pi\\sqrt{\\frac{m}{k}} = ${fmt(r.data.periodTeori, 2)}\\,\\text{s}`)}</span>`
     },
 
     quiz: [
