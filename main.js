@@ -116,6 +116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupHome();
   setupLessonNav();
   setupResearcherPanel();
+  renderLatexFormulas();
   showHome();
   setInterval(tick, 100);
   syncPendingSessions();
@@ -1385,6 +1386,13 @@ function sleep(ms) {
 
 function ease(k) {
   return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+}
+
+function renderLatexFormulas() {
+  if (!window.katex) return;
+  document.querySelectorAll('[data-tex]').forEach((el) => {
+    window.katex.render(el.dataset.tex, el, { throwOnError: false, displayMode: false });
+  });
 }
 
 function clamp(v, lo, hi) {

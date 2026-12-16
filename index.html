@@ -8,7 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -49,21 +51,31 @@
                 <span class="topic-code">01</span>
                 <div>
                   <strong>Gaya Gesek Kinetis</strong>
-                  <span>f<sub>k</sub> = &mu; &middot; N &nbsp;&middot;&nbsp; d = v<sub>0</sub>&sup2; / 2&mu;g</span>
+                  <div class="topic-eq-list">
+                    <span class="topic-eq" data-tex="f_k = \mu_k \cdot N">f<sub>k</sub> = &mu;<sub>k</sub> &middot; N</span>
+                    <span class="eq-sep" aria-hidden="true">|</span>
+                    <span class="topic-eq" data-tex="d = \frac{v_0^2}{2\mu_k g}">d = v<sub>0</sub>&sup2; / (2&mu;<sub>k</sub>g)</span>
+                  </div>
                 </div>
               </div>
               <div class="topic-item">
                 <span class="topic-code">02</span>
                 <div>
                   <strong>Gaya Tegangan Tali</strong>
-                  <span>T = m&middot;g&middot;cos&theta; + m&middot;v&sup2;/L</span>
+                  <div class="topic-eq-list">
+                    <span class="topic-eq" data-tex="T = m \cdot g \cdot \cos\theta + \frac{m \cdot v^2}{L}">T = m &middot; g &middot; cos&theta; + m&middot;v&sup2;/L</span>
+                  </div>
                 </div>
               </div>
               <div class="topic-item">
                 <span class="topic-code">03</span>
                 <div>
                   <strong>Gaya Pegas (Hooke)</strong>
-                  <span>F = &minus;k &middot; &Delta;x &nbsp;&middot;&nbsp; T = 2&pi;&radic;(m/k)</span>
+                  <div class="topic-eq-list">
+                    <span class="topic-eq" data-tex="F = -k \cdot \Delta x">F = &minus;k &middot; &Delta;x</span>
+                    <span class="eq-sep" aria-hidden="true">|</span>
+                    <span class="topic-eq" data-tex="T = 2\pi\sqrt{\frac{m}{k}}">T = 2&pi;&radic;(m/k)</span>
+                  </div>
                 </div>
               </div>
             </div>
