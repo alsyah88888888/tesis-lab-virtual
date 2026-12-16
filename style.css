@@ -609,16 +609,21 @@ body.touchless-mode {
 }
 .fstep h3 { font-size: 1rem; margin-bottom: 10px; color: var(--ink-primary); }
 .feq {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 1.05rem;
   color: var(--brand-primary);
   background: var(--bg-surface);
   border: 1px solid var(--border-line);
   border-radius: 8px;
   padding: 10px 12px;
   margin-bottom: 10px;
+  overflow-x: auto;
 }
+.feq .katex-display { margin: 2px 0; }
+.feq .katex { font-size: 1.05rem; color: var(--brand-primary); }
+.example-box p { line-height: 2.05; font-size: 0.92rem; color: var(--ink-primary); }
+.example-box .katex { font-size: 0.95rem; }
+.calc-row .katex { font-size: 0.92rem; color: var(--ink-primary); }
+.slider-row .katex { font-size: 0.9rem; }
+.quiz-q .katex, .why .katex, .slide-text .katex, .reflect .katex { font-size: 0.96em; }
 .fstep p { color: var(--ink-secondary); line-height: 1.55; font-size: 0.9rem; }
 
 .formula-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

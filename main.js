@@ -395,6 +395,7 @@ function renderIntro() {
       <p class="slide-text">${s.text}</p>
       <div class="dots">${lesson.intro.map((_, i) => `<span class="${i === introSlide ? 'on' : ''}"></span>`).join('')}</div>
     </div>`;
+  renderLatexFormulas(readingCard);
 }
 
 // ---------------------------------------------------------------- 3. Rumus
@@ -440,6 +441,7 @@ function renderFormula() {
         <div class="calc-out" id="calc-out"></div>
       </div>
     </div>`;
+  renderLatexFormulas(readingCard);
   updateCalc();
 }
 
@@ -461,6 +463,7 @@ function updateCalc() {
       .compute(vals)
       .map(([k, v]) => `<div class="calc-row"><span>${k}</span><strong>${v}</strong></div>`)
       .join('');
+    renderLatexFormulas(outEl);
   }
 }
 
@@ -515,6 +518,7 @@ function renderQuiz(phase) {
         .join('')}
     </div>
     <div class="quiz-footer">${footer}</div>`;
+  renderLatexFormulas(readingCard);
 }
 
 function quizPhase() {
@@ -583,6 +587,7 @@ function renderSummary() {
     ${trialTable(session.trials, 99)}
     ${renderRatingBlock()}
     <p class="muted small" id="sync-status">${getWebhookUrl() ? 'Hasil tersimpan di perangkat dan dikirim ke Google Sheets.' : 'Hasil ini sudah tersimpan di perangkat ini.'}</p>`;
+  renderLatexFormulas(readingCard);
 }
 
 function renderRatingBlock() {
@@ -804,6 +809,7 @@ function renderDemoPanel() {
           : ''
     }
     <button id="btn-replay" class="btn-ghost small"><i class="ph ph-arrow-counter-clockwise"></i> Putar ulang contoh</button>`;
+  renderLatexFormulas(cameraPanel);
 }
 
 function stopDemo() {
@@ -1467,10 +1473,11 @@ function ease(k) {
   return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 }
 
-function renderLatexFormulas() {
-  if (!window.katex) return;
-  document.querySelectorAll('[data-tex]').forEach((el) => {
-    window.katex.render(el.dataset.tex, el, { throwOnError: false, displayMode: false });
+function renderLatexFormulas(root = document) {
+  if (!window.katex || !root) return;
+  root.querySelectorAll('[data-tex]').forEach((el) => {
+    const isBlock = el.classList.contains('math-block');
+    window.katex.render(el.dataset.tex, el, { throwOnError: false, displayMode: isBlock });
   });
 }
 

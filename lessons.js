@@ -2,8 +2,11 @@
  * Isi materi untuk setiap modul.
  * Urutan langkah: Kenalan → Cara Pakai → Rumus → Contoh → Kuis Awal → Praktik → Selesai
  *
- * Semua teks ditulis di sini supaya mudah direvisi tanpa menyentuh logika aplikasi.
+ * Semua rumus fisika memakai helper tex(...) agar dirender rapi oleh KaTeX.
  */
+
+export const tex = (expr) => `<span class="math-inline" data-tex="${expr.replace(/"/g, '&quot;')}"></span>`;
+export const texBlock = (expr) => `<span class="math-block" data-tex="${expr.replace(/"/g, '&quot;')}"></span>`;
 
 export const STEPS = [
   { id: 'kenalan', label: 'Kenalan', icon: 'ph-book-open-text' },
@@ -29,17 +32,17 @@ export const LESSONS = [
       {
         icon: 'ph-sneaker-move',
         title: 'Kenapa kita tidak terpeleset?',
-        text: 'Saat kamu berjalan, sol sepatu "mencengkeram" lantai. Cengkeraman inilah yang disebut <b>gaya gesek</b>. Coba ingat berjalan di lantai yang baru dipel: gesekannya kecil, jadi kita mudah tergelincir.'
+        text: 'Saat berjalan, sol sepatu mencengkeram lantai. Gaya hambat antara dua permukaan yang bersentuhan inilah yang disebut <b>gaya gesek</b>. Pada lantai yang licin, gaya geseknya kecil sehingga kita mudah tergelincir.'
       },
       {
         icon: 'ph-book',
         title: 'Gesekan selalu melawan gerak',
-        text: 'Dorong sebuah buku di atas meja, lalu lepaskan. Buku itu melambat dan akhirnya berhenti. Yang menghentikannya adalah gaya gesek, dan arahnya <b>selalu berlawanan</b> dengan arah gerak buku.'
+        text: 'Dorong sebuah buku di atas meja, lalu lepaskan. Buku tersebut melambat hingga akhirnya berhenti. Yang menghentikannya adalah gaya gesek kinetis, dan arahnya <b>selalu berlawanan</b> dengan arah gerak benda.'
       },
       {
         icon: 'ph-snowflake',
         title: 'Kasar atau licin?',
-        text: 'Kasar-licinnya permukaan ditulis dengan angka <b>μ</b> (dibaca "miu"). Es punya μ kecil, sekitar 0,05. Ban karet di aspal punya μ besar, sekitar 0,8. Makin besar μ, makin kuat gesekannya.'
+        text: `Tingkat kekasaran permukaan dinyatakan dengan koefisien gesek kinetis ${tex('\\mu_k')}. Permukaan es memiliki ${tex('\\mu_k \\approx 0{,}05')}, sedangkan karet di aspal memiliki ${tex('\\mu_k \\approx 0{,}80')}. Semakin besar ${tex('\\mu_k')}, semakin kuat gaya geseknya.`
       }
     ],
 
@@ -49,33 +52,35 @@ export const LESSONS = [
       parts: [
         {
           title: 'Gaya normal (N)',
-          eq: 'N = m · g',
-          text: 'Lantai menahan balok ke atas sebesar berat balok. m adalah massa (kg) dan g = 9,8 m/s².'
+          eq: texBlock('N = m \\cdot g'),
+          text: `Lantai menahan balok ke atas sebesar berat balok, dengan ${tex('m')} massa benda (${tex('\\text{kg}')}) dan ${tex('g = 9{,}8\\,\\text{m/s}^2')}.`
         },
         {
-          title: 'Gaya gesek (f<sub>k</sub>)',
-          eq: 'f<sub>k</sub> = μ · N',
-          text: 'Makin kasar lantainya (μ besar) atau makin berat baloknya, makin besar gaya geseknya.'
+          title: 'Gaya gesek kinetis',
+          eq: texBlock('f_k = \\mu_k \\cdot N'),
+          text: `Semakin kasar permukaan (${tex('\\mu_k')} besar) atau semakin besar gaya normal ${tex('N')}, semakin besar pula gaya gesek kinetisnya.`
         },
         {
           title: 'Jarak berhenti (d)',
-          eq: 'd = v₀² / (2 · μ · g)',
-          text: 'Gesekan membuat balok melambat sebesar a = μ · g. Kalau balok dilempar dengan kecepatan v₀, ia berhenti setelah menempuh jarak d. <b>Jarak inilah yang akan kamu ukur di lab.</b>'
+          eq: texBlock('d = \\frac{v_0^2}{2 \\cdot \\mu_k \\cdot g}'),
+          text: `Gesekan memperlambat balok sebesar ${tex('a = -\\mu_k \\cdot g')}. Jika balok meluncur dengan kecepatan awal ${tex('v_0')}, benda berhenti setelah menempuh jarak ${tex('d')}.`
         }
       ],
-      example:
-        'Balok 5 kg di lantai dengan μ = 0,3.<br>N = 5 × 9,8 = <b>49 N</b><br>f<sub>k</sub> = 0,3 × 49 = <b>14,7 N</b><br>Kalau dilempar dengan v₀ = 3 m/s: d = 3² / (2 × 0,3 × 9,8) = <b>1,53 m</b>',
+      example: `Balok ${tex('m = 5\\,\\text{kg}')} di lantai dengan ${tex('\\mu_k = 0{,}30')} dan ${tex('v_0 = 3\\,\\text{m/s}')}:<br>
+        ${tex('N = 5 \\times 9{,}8 = 49{,}0\\,\\text{N}')}<br>
+        ${tex('f_k = 0{,}30 \\times 49{,}0 = 14{,}7\\,\\text{N}')}<br>
+        ${tex('d = \\frac{3^2}{2 \\times 0{,}30 \\times 9{,}8} = 1{,}53\\,\\text{m}')}`,
       sliders: [
-        { key: 'm', label: 'Massa m', min: 1, max: 20, step: 0.5, value: 5, unit: 'kg' },
-        { key: 'mu', label: 'Koef. gesek μ', min: 0.05, max: 1, step: 0.05, value: 0.3, unit: '' },
-        { key: 'v0', label: 'Kecepatan awal v<sub>0</sub>', min: 0.5, max: 5, step: 0.1, value: 3, unit: 'm/s' }
+        { key: 'm', label: `Massa ${tex('m')}`, min: 1, max: 20, step: 0.5, value: 5, unit: 'kg' },
+        { key: 'mu', label: `Koef. gesek ${tex('\\mu_k')}`, min: 0.05, max: 1, step: 0.05, value: 0.3, unit: '' },
+        { key: 'v0', label: `Kecepatan awal ${tex('v_0')}`, min: 0.5, max: 5, step: 0.1, value: 3, unit: 'm/s' }
       ],
       compute: ({ m, mu, v0 }) => {
         const N = m * 9.8;
         return [
-          ['N = m·g', `${fmt(N, 1)} N`],
-          ['f<sub>k</sub> = μ·N', `${fmt(mu * N, 1)} N`],
-          ['d = v₀²/(2μg)', `${fmt((v0 * v0) / (2 * mu * 9.8), 2)} m`]
+          [tex('N = m \\cdot g'), `${fmt(N, 1)} N`],
+          [tex('f_k = \\mu_k \\cdot N'), `${fmt(mu * N, 1)} N`],
+          [tex('d = \\frac{v_0^2}{2\\mu_k g}'), `${fmt((v0 * v0) / (2 * mu * 9.8), 2)} m`]
         ];
       }
     },
@@ -85,10 +90,10 @@ export const LESSONS = [
         'Tangan mendekati balok biru.',
         'Ibu jari dan telunjuk dirapatkan: balok <b>dicubit</b> (dipegang).',
         'Tangan digeser cepat ke kanan, lalu cubitan <b>dilepas</b>. Balok meluncur.',
-        'Panah oranye f<sub>k</sub> menunjuk ke kiri, berlawanan arah gerak. Balok melambat lalu berhenti.'
+        `Panah oranye ${tex('f_k')} menunjuk ke kiri, berlawanan arah gerak. Balok melambat lalu berhenti.`
       ],
       explain: (r) =>
-        `Balok dilepas dengan kecepatan <b>v₀ = ${fmt(r.data.v0, 2)} m/s</b> di lantai μ = ${fmt(r.data.mu, 2)}. Balok berhenti setelah <b>${fmt(r.data.d, 2)} m</b>. Rumus d = v₀²/(2μg) juga memberi ${fmt(r.data.dTeori, 2)} m. Hasil ukur dan teori cocok!`
+        `Balok dilepas dengan kecepatan ${tex(`v_0 = ${fmt(r.data.v0, 2)}\\,\\text{m/s}`)} di lantai ${tex(`\\mu_k = ${fmt(r.data.mu, 2)}`)}. Balok berhenti setelah <b>${fmt(r.data.d, 2)} m</b>. Persamaan ${tex('d = \\frac{v_0^2}{2\\mu_k g}')} juga menghasilkan ${fmt(r.data.dTeori, 2)} m.`
     },
 
     quiz: [
@@ -96,19 +101,19 @@ export const LESSONS = [
         q: 'Sebuah balok meluncur ke <b>kanan</b> di atas lantai kasar. Ke mana arah gaya geseknya?',
         options: ['Ke kanan', 'Ke kiri', 'Ke atas'],
         answer: 1,
-        why: 'Gaya gesek selalu melawan arah gerak. Balok bergerak ke kanan, jadi gesekannya ke kiri.'
+        why: 'Gaya gesek selalu melawan arah gerak. Balok bergerak ke kanan, jadi gaya geseknya mengarah ke kiri.'
       },
       {
-        q: 'Balok 2 kg meluncur di lantai dengan μ = 0,5 (g = 9,8 m/s²). Berapa gaya geseknya?',
+        q: `Balok ${tex('2\\,\\text{kg}')} meluncur di lantai dengan ${tex('\\mu_k = 0{,}5')} (${tex('g = 9{,}8\\,\\text{m/s}^2')}). Berapa besar gaya geseknya?`,
         options: ['9,8 N', '19,6 N', '1 N'],
         answer: 0,
-        why: 'N = 2 × 9,8 = 19,6 N, lalu f = 0,5 × 19,6 = 9,8 N.'
+        why: `${tex('N = 2 \\times 9{,}8 = 19{,}6\\,\\text{N}')}, sehingga ${tex('f_k = 0{,}5 \\times 19{,}6 = 9{,}8\\,\\text{N}')}.`
       },
       {
-        q: 'Dua balok dilempar dengan kecepatan yang sama. Lantai A punya μ = 0,2, lantai B punya μ = 0,6. Balok mana yang berhenti <b>lebih jauh</b>?',
+        q: `Dua balok dilempar dengan kecepatan yang sama. Lantai A memiliki ${tex('\\mu_k = 0{,}2')}, lantai B memiliki ${tex('\\mu_k = 0{,}6')}. Balok mana yang berhenti <b>lebih jauh</b>?`,
         options: ['Balok di lantai A', 'Balok di lantai B', 'Sama jauh'],
         answer: 0,
-        why: 'd = v₀²/(2μg). μ kecil berarti d besar, jadi lantai yang lebih licin (A) membuat balok meluncur lebih jauh.'
+        why: `Dari ${tex('d = \\frac{v_0^2}{2\\mu_k g}')}, nilai ${tex('\\mu_k')} yang lebih kecil menghasilkan jarak ${tex('d')} yang lebih besar, sehingga balok di lantai A meluncur lebih jauh.`
       }
     ],
 
@@ -131,7 +136,7 @@ export const LESSONS = [
       if (ok.length < 2) return '';
       const a = ok[0].data;
       const b = ok[ok.length - 1].data;
-      return `Dengan μ = ${fmt(a.mu, 2)}, balok berhenti setelah ${fmt(a.d, 2)} m (v₀ = ${fmt(a.v0, 2)} m/s). Dengan μ = ${fmt(b.mu, 2)}, balok berhenti setelah ${fmt(b.d, 2)} m (v₀ = ${fmt(b.v0, 2)} m/s). Makin licin lantainya, makin jauh balok meluncur.`;
+      return `Dengan ${tex(`\\mu_k = ${fmt(a.mu, 2)}`)}, balok berhenti setelah ${fmt(a.d, 2)} m (${tex(`v_0 = ${fmt(a.v0, 2)}\\,\\text{m/s}`)}). Dengan ${tex(`\\mu_k = ${fmt(b.mu, 2)}`)}, balok berhenti setelah ${fmt(b.d, 2)} m (${tex(`v_0 = ${fmt(b.v0, 2)}\\,\\text{m/s}`)}). Semakin licin permukaan, semakin jauh balok meluncur.`;
     }
   },
 
@@ -148,17 +153,17 @@ export const LESSONS = [
       {
         icon: 'ph-backpack',
         title: 'Tali yang menegang',
-        text: 'Saat kamu menggantung tas di tali jemuran, tali itu menarik tas ke atas supaya tidak jatuh. Tarikan di sepanjang tali disebut <b>gaya tegangan tali (T)</b>.'
+        text: `Saat sebuah beban digantung pada tali, tali menahan beban ke atas agar tidak jatuh. Gaya tarikan di sepanjang tali disebut <b>gaya tegangan tali</b> (${tex('T')}).`
       },
       {
         icon: 'ph-tree',
         title: 'Benda yang berayun',
-        text: 'Bandul jam, ayunan di taman, sampai wahana kora-kora bekerja dengan cara yang sama: benda berayun di ujung tali yang terus menegang.'
+        text: 'Bandul jam, ayunan, hingga wahana ayun bekerja dengan prinsip yang sama: beban bergerak pada lintasan busur lingkaran di ujung tali yang terus menegang.'
       },
       {
         icon: 'ph-arrow-fat-down',
         title: 'Kapan tali paling tegang?',
-        text: 'Saat ayunan melewati titik paling bawah, badanmu terasa "ditekan" ke kursi. Di saat itulah tali bekerja paling keras. Nanti di lab kamu akan membuktikannya sendiri.'
+        text: 'Saat ayunan melintasi titik terendah, kecepatannya mencapai nilai maksimum sehingga tali menanggung berat sekaligus gaya sentripetal terbesar.'
       }
     ],
 
@@ -167,34 +172,36 @@ export const LESSONS = [
     formula: {
       parts: [
         {
-          title: 'Berat (w)',
-          eq: 'w = m · g',
-          text: 'Saat bandul tergantung diam, tali cukup menahan beratnya saja, jadi T = w.'
+          title: 'Berat benda (w)',
+          eq: texBlock('w = m \\cdot g'),
+          text: `Saat bandul tergantung diam di titik setimbang, tali hanya menahan berat benda sehingga ${tex('T = w')}.`
         },
         {
           title: 'Saat berayun',
-          eq: 'T = m·g·cosθ + m·v²/L',
-          text: 'Bagian pertama menahan sebagian berat. Bagian kedua "membelokkan" bandul supaya tetap bergerak melingkar. L adalah panjang tali dan v adalah kecepatan bandul.'
+          eq: texBlock('T = m \\cdot g \\cdot \\cos\\theta + \\frac{m \\cdot v^2}{L}'),
+          text: `Suku pertama menahan komponen berat, sedangkan suku kedua menyediakan gaya sentripetal dengan panjang tali ${tex('L')} dan kelajuan ${tex('v')}.`
         },
         {
-          title: 'Dua titik penting',
-          eq: 'T<sub>maks</sub> = m·g·(3 − 2·cosθ₀)',
-          text: 'Di titik terjauh bandul sesaat diam (v = 0), jadi T = m·g·cosθ₀, <b>lebih kecil</b> dari w. Di titik terendah kecepatannya paling besar, jadi T <b>paling besar</b>. θ₀ adalah sudut awal saat bandul dilepas.'
+          title: 'Tegangan maksimum',
+          eq: texBlock('T_{\\text{maks}} = m \\cdot g \\cdot (3 - 2\\cos\\theta_0)'),
+          text: `Di titik terjauh (${tex('v = 0')}), ${tex('T = m g \\cos\\theta_0 < w')}. Di titik terendah, tegangan mencapai nilai maksimum ${tex('T_{\\text{maks}}')}.`
         }
       ],
-      example:
-        'Bandul 5 kg dilepas dari sudut θ₀ = 30°.<br>w = 5 × 9,8 = <b>49 N</b><br>Di titik terjauh: T = 49 × cos30° = <b>42,4 N</b><br>Di titik terendah: T<sub>maks</sub> = 49 × (3 − 2 × 0,866) = <b>62,1 N</b>',
+      example: `Bandul ${tex('m = 5\\,\\text{kg}')} dilepas dari sudut ${tex('\\theta_0 = 30^\\circ')}:<br>
+        ${tex('w = 5 \\times 9{,}8 = 49{,}0\\,\\text{N}')}<br>
+        Titik terjauh: ${tex('T = 49{,}0 \\times \\cos 30^\\circ = 42{,}4\\,\\text{N}')}<br>
+        Titik terendah: ${tex('T_{\\text{maks}} = 49{,}0 \\times (3 - 2\\cos 30^\\circ) = 62{,}1\\,\\text{N}')}`,
       sliders: [
-        { key: 'm', label: 'Massa m', min: 1, max: 50, step: 1, value: 5, unit: 'kg' },
-        { key: 'th', label: 'Sudut awal θ<sub>0</sub>', min: 5, max: 60, step: 1, value: 30, unit: '°' }
+        { key: 'm', label: `Massa ${tex('m')}`, min: 1, max: 50, step: 1, value: 5, unit: 'kg' },
+        { key: 'th', label: `Sudut awal ${tex('\\theta_0')}`, min: 5, max: 60, step: 1, value: 30, unit: '°' }
       ],
       compute: ({ m, th }) => {
         const w = m * 9.8;
         const c = Math.cos((th * Math.PI) / 180);
         return [
-          ['w = m·g', `${fmt(w, 1)} N`],
-          ['T di titik terjauh', `${fmt(w * c, 1)} N`],
-          ['T<sub>maks</sub> di titik terendah', `${fmt(w * (3 - 2 * c), 1)} N`]
+          [tex('w = m \\cdot g'), `${fmt(w, 1)} N`],
+          [`${tex('T')} di titik terjauh`, `${fmt(w * c, 1)} N`],
+          [`${tex('T_{\\text{maks}}')} di titik terendah`, `${fmt(w * (3 - 2 * c), 1)} N`]
         ];
       }
     },
@@ -202,12 +209,12 @@ export const LESSONS = [
     demo: {
       steps: [
         'Tangan mendekati bandul oranye.',
-        'Bandul <b>dicubit</b>, lalu ditarik ke samping sampai sudut 30°.',
+        'Bandul <b>dicubit</b>, lalu ditarik ke samping hingga sudut awal.',
         'Cubitan <b>dilepas</b>, dan bandul mulai berayun.',
-        'Perhatikan panah biru T: paling panjang saat bandul lewat titik terendah.'
+        `Perhatikan panah biru ${tex('T')}: paling panjang saat bandul melewati titik terendah.`
       ],
       explain: (r) =>
-        `Bandul ${fmt(r.data.m, 1)} kg dilepas dari θ₀ = <b>${fmt(r.data.theta0Deg, 0)}°</b>. Tegangan tali paling besar yang terukur adalah <b>${fmt(r.data.tMaxUkur, 1)} N</b>, lebih besar dari beratnya (${fmt(r.data.w, 1)} N). Rumus T<sub>maks</sub> juga memberi ${fmt(r.data.tMaxTeori, 1)} N. Satu ayunan penuh butuh ${fmt(r.data.periodUkur, 2)} s.`
+        `Bandul ${tex(`m = ${fmt(r.data.m, 1)}\\,\\text{kg}`)} dilepas dari ${tex(`\\theta_0 = ${fmt(r.data.theta0Deg, 0)}^\\circ`)}. Tegangan maksimum terukur <b>${fmt(r.data.tMaxUkur, 1)} N</b> (lebih besar dari beratnya ${fmt(r.data.w, 1)} N), sesuai rumus ${tex('T_{\\text{maks}}')} (${fmt(r.data.tMaxTeori, 1)} N). Periode satu ayunan: ${fmt(r.data.periodUkur, 2)} s.`
     },
 
     quiz: [
@@ -215,19 +222,19 @@ export const LESSONS = [
         q: 'Sebuah bandul berayun bebas. Di posisi mana tegangan talinya <b>paling besar</b>?',
         options: ['Di titik terjauh, saat bandul sesaat berhenti', 'Di titik terendah, saat bandul paling cepat', 'Sama besar di semua posisi'],
         answer: 1,
-        why: 'Di titik terendah, cosθ = 1 dan v paling besar, jadi kedua bagian rumus T sama-sama maksimum.'
+        why: `Di titik terendah, ${tex('\\cos\\theta = 1')} dan kelajuan ${tex('v')} maksimum, sehingga kedua suku pada ${tex('T = mg\\cos\\theta + \\frac{mv^2}{L}')} bernilai maksimum.`
       },
       {
-        q: 'Bandul 2 kg tergantung <b>diam</b> (g = 9,8 m/s²). Berapa tegangan talinya?',
+        q: `Bandul ${tex('2\\,\\text{kg}')} tergantung <b>diam</b> (${tex('g = 9{,}8\\,\\text{m/s}^2')}). Berapa tegangan talinya?`,
         options: ['19,6 N', '9,8 N', '0 N'],
         answer: 0,
-        why: 'Saat diam, tali hanya menahan berat: T = w = 2 × 9,8 = 19,6 N.'
+        why: `Saat diam, tali hanya menahan berat benda: ${tex('T = w = 2 \\times 9{,}8 = 19{,}6\\,\\text{N}')}.`
       },
       {
         q: 'Massa bandul dijadikan dua kali lipat, panjang tali tetap. Apa yang terjadi pada waktu satu ayunan (periode)?',
         options: ['Menjadi dua kali lebih lama', 'Tetap sama', 'Menjadi setengahnya'],
         answer: 1,
-        why: 'Periode bandul P = 2π√(L/g) hanya bergantung pada panjang tali, bukan pada massa.'
+        why: `Periode bandul ${tex('T = 2\\pi\\sqrt{\\frac{L}{g}}')} hanya bergantung pada panjang tali ${tex('L')} dan gravitasi ${tex('g')}, tidak bergantung pada massa.`
       }
     ],
 
@@ -250,7 +257,7 @@ export const LESSONS = [
       if (ok.length < 2) return '';
       const a = ok[0].data;
       const b = ok[ok.length - 1].data;
-      return `Dengan m = ${fmt(a.m, 1)} kg, periodenya ${fmt(a.periodUkur, 2)} s dan T maks = ${fmt(a.tMaxUkur, 1)} N. Dengan m = ${fmt(b.m, 1)} kg, periodenya ${fmt(b.periodUkur, 2)} s dan T maks = ${fmt(b.tMaxUkur, 1)} N. Massa mengubah tegangan tali, tetapi periodenya hampir tidak berubah.`;
+      return `Dengan ${tex(`m = ${fmt(a.m, 1)}\\,\\text{kg}`)}, periodenya ${fmt(a.periodUkur, 2)} s dan ${tex(`T_{\\text{maks}} = ${fmt(a.tMaxUkur, 1)}\\,\\text{N}`)}. Dengan ${tex(`m = ${fmt(b.m, 1)}\\,\\text{kg}`)}, periodenya ${fmt(b.periodUkur, 2)} s dan ${tex(`T_{\\text{maks}} = ${fmt(b.tMaxUkur, 1)}\\,\\text{N}`)}. Massa mengubah tegangan tali, tetapi periode hampir tetap.`;
     }
   },
 
@@ -267,17 +274,17 @@ export const LESSONS = [
       {
         icon: 'ph-arrows-in-line-horizontal',
         title: 'Benda yang ingin kembali',
-        text: 'Tarik karet gelang lalu lepaskan, maka ia langsung kembali ke bentuk semula. Pegas juga begitu. Gaya yang menariknya kembali disebut <b>gaya pemulih</b>.'
+        text: 'Ketika pegas ditarik atau ditekan lalu dilepaskan, pegas selalu berusaha kembali ke posisi setimbangnya. Gaya ini disebut <b>gaya pemulih</b>.'
       },
       {
         icon: 'ph-pen',
         title: 'Pegas di sekitar kita',
-        text: 'Pegas ada di jok motor, kasur, timbangan badan, sampai pulpen yang bisa diklik. Semuanya memanfaatkan sifat pegas yang selalu ingin kembali ke posisi semula.'
+        text: 'Suspensi kendaraan, neraca pegas, kasur pegas, hingga mekanisme pulpen semuanya memanfaatkan elastisitas pegas sesuai Hukum Hooke.'
       },
       {
         icon: 'ph-barbell',
         title: 'Keras atau lunak?',
-        text: 'Pegas jok motor jauh lebih "keras" daripada pegas pulpen. Kekerasan pegas ditulis dengan <b>konstanta k</b> (satuan N/m). Makin besar k, makin sulit pegas ditarik.'
+        text: `Tingkat kekakuan pegas dinyatakan dengan <b>konstanta pegas</b> ${tex('k')} (${tex('\\text{N/m}')}). Semakin besar nilai ${tex('k')}, semakin besar gaya yang dibutuhkan untuk meregangkannya.`
       }
     ],
 
@@ -286,64 +293,65 @@ export const LESSONS = [
     formula: {
       parts: [
         {
-          title: 'Simpangan (Δx)',
-          eq: 'Δx = posisi − posisi setimbang',
-          text: 'Seberapa jauh pegas ditarik atau ditekan dari posisi diamnya. Ke kanan bernilai positif, ke kiri bernilai negatif.'
+          title: 'Simpangan pegas',
+          eq: texBlock('\\Delta x = x - x_0'),
+          text: `Jarak pergeseran benda dari titik setimbang ${tex('x_0')}. Ke kanan bernilai positif (${tex('\\Delta x > 0')}), ke kiri bernilai negatif (${tex('\\Delta x < 0')}).`
         },
         {
           title: 'Hukum Hooke',
-          eq: 'F = −k · Δx',
-          text: 'Tanda minus artinya gaya pegas <b>selalu berlawanan</b> dengan simpangan. Kalau ditarik ke kanan, pegas menarik ke kiri.'
+          eq: texBlock('F = -k \\cdot \\Delta x'),
+          text: 'Tanda negatif menunjukkan arah gaya pemulih <b>selalu berlawanan</b> dengan arah simpangan.'
         },
         {
-          title: 'Getaran',
-          eq: 'P = 2π √(m / k)',
-          text: 'Saat dilepas, balok bergerak bolak-balik. Waktu satu getaran penuh disebut periode (P). Makin besar k, makin cepat getarannya.'
+          title: 'Periode getaran',
+          eq: texBlock('T = 2\\pi\\sqrt{\\frac{m}{k}}'),
+          text: `Waktu yang diperlukan untuk satu getaran penuh. Semakin besar konstanta ${tex('k')}, semakin singkat periode getarannya.`
         }
       ],
-      example:
-        'Pegas k = 20 N/m ditarik sejauh Δx = 0,5 m.<br>F = −20 × 0,5 = <b>−10 N</b> (10 N ke arah kiri)<br>Dengan balok 5 kg: P = 2π√(5/20) = <b>3,14 s</b>',
+      example: `Pegas ${tex('k = 20\\,\\text{N/m}')} dan ${tex('m = 5\\,\\text{kg}')} ditarik sejauh ${tex('\\Delta x = 0{,}5\\,\\text{m}')}:<br>
+        ${tex('F = -20 \\times 0{,}5 = -10{,}0\\,\\text{N}')} (arah ke kiri)<br>
+        ${tex('T = 2\\pi\\sqrt{\\frac{5}{20}} = 3{,}14\\,\\text{s}')}`,
       sliders: [
-        { key: 'k', label: 'Konstanta k', min: 5, max: 100, step: 1, value: 20, unit: 'N/m' },
-        { key: 'dx', label: 'Simpangan Δx', min: -1.5, max: 1.5, step: 0.1, value: 0.5, unit: 'm' },
-        { key: 'm', label: 'Massa m', min: 1, max: 20, step: 0.5, value: 5, unit: 'kg' }
+        { key: 'k', label: `Konstanta ${tex('k')}`, min: 5, max: 100, step: 1, value: 20, unit: 'N/m' },
+        { key: 'dx', label: `Simpangan ${tex('\\Delta x')}`, min: -1.5, max: 1.5, step: 0.1, value: 0.5, unit: 'm' },
+        { key: 'm', label: `Massa ${tex('m')}`, min: 1, max: 20, step: 0.5, value: 5, unit: 'kg' }
       ],
       compute: ({ k, dx, m }) => [
-        ['F = −k·Δx', `${fmt(-k * dx, 1)} N`],
+        [tex('F = -k \\cdot \\Delta x'), `${fmt(-k * dx, 1)} N`],
         ['Arah gaya', dx > 0 ? '← ke kiri' : dx < 0 ? 'ke kanan →' : '—'],
-        ['P = 2π√(m/k)', `${fmt(2 * Math.PI * Math.sqrt(m / k), 2)} s`]
+        [tex('T = 2\\pi\\sqrt{\\frac{m}{k}}'), `${fmt(2 * Math.PI * Math.sqrt(m / k), 2)} s`]
       ]
     },
 
     demo: {
       steps: [
         'Tangan mendekati balok hijau.',
-        'Balok <b>dicubit</b>, lalu ditarik ke kanan sejauh 0,8 m.',
-        'Cubitan <b>dilepas</b>, dan balok mulai bergetar bolak-balik.',
-        'Panah hijau F selalu menunjuk ke titik setimbang, berlawanan dengan arah simpangan.'
+        'Balok <b>dicubit</b>, lalu ditarik menjauhi titik setimbang.',
+        'Cubitan <b>dilepas</b>, dan balok bergetar harmonis bolak-balik.',
+        `Panah hijau ${tex('F')} selalu mengarah ke titik setimbang, berlawanan dengan simpangan ${tex('\\Delta x')}.`
       ],
       explain: (r) =>
-        `Pegas k = ${fmt(r.data.k, 0)} N/m ditarik <b>${fmt(Math.abs(r.data.x0), 2)} m</b>, jadi gaya pemulih terbesarnya ${fmt(r.data.fMax, 1)} N. Satu getaran penuh terukur <b>${fmt(r.data.periodUkur, 2)} s</b>, dan rumus P = 2π√(m/k) juga memberi ${fmt(r.data.periodTeori, 2)} s.`
+        `Pegas ${tex(`k = ${fmt(r.data.k, 0)}\\,\\text{N/m}`)} ditarik ${tex(`|\\Delta x| = ${fmt(Math.abs(r.data.x0), 2)}\\,\\text{m}`)}, menghasilkan gaya pemulih maksimum ${fmt(r.data.fMax, 1)} N. Periode terukur <b>${fmt(r.data.periodUkur, 2)} s</b>, sesuai persamaan ${tex('T = 2\\pi\\sqrt{\\frac{m}{k}}')} (${fmt(r.data.periodTeori, 2)} s).`
     },
 
     quiz: [
       {
-        q: 'Apa arti tanda minus (−) pada rumus F = −k · Δx?',
+        q: `Apa arti tanda negatif (${tex('-')}) pada persamaan ${tex('F = -k \\cdot \\Delta x')}?`,
         options: ['Arah gaya pegas berlawanan dengan arah simpangan', 'Konstanta pegas selalu negatif', 'Massa benda berkurang saat pegas ditarik'],
         answer: 0,
-        why: 'Tanda minus menunjukkan gaya pemulih selalu mengarah kembali ke titik setimbang.'
+        why: 'Tanda negatif menunjukkan gaya pemulih selalu mengarah kembali menuju titik setimbang.'
       },
       {
-        q: 'Pegas dengan k = 50 N/m ditarik sejauh 0,2 m. Berapa besar gaya pemulihnya?',
+        q: `Pegas dengan ${tex('k = 50\\,\\text{N/m}')} ditarik sejauh ${tex('\\Delta x = 0{,}2\\,\\text{m}')}. Berapa besar gaya pemulihnya?`,
         options: ['10 N', '250 N', '0,4 N'],
         answer: 0,
-        why: 'F = k × Δx = 50 × 0,2 = 10 N (arahnya berlawanan dengan tarikan).'
+        why: `${tex('|F| = k \\cdot |\\Delta x| = 50 \\times 0{,}2 = 10\\,\\text{N}')} (arah berlawanan dengan tarikan).`
       },
       {
-        q: 'Pegas diganti dengan pegas yang lebih keras (k lebih besar), massanya tetap. Getarannya menjadi...',
+        q: `Pegas diganti dengan pegas yang lebih kaku (${tex('k')} lebih besar), sedangkan massa tetap. Getarannya menjadi...`,
         options: ['Lebih cepat (periode lebih kecil)', 'Lebih lambat (periode lebih besar)', 'Tidak berubah'],
         answer: 0,
-        why: 'P = 2π√(m/k). k besar membuat P kecil, jadi getarannya lebih cepat.'
+        why: `Dari ${tex('T = 2\\pi\\sqrt{\\frac{m}{k}}')}, nilai ${tex('k')} yang lebih besar menghasilkan periode ${tex('T')} lebih kecil sehingga getaran lebih cepat.`
       }
     ],
 
@@ -366,7 +374,7 @@ export const LESSONS = [
       if (ok.length < 2) return '';
       const a = ok[0].data;
       const b = ok[ok.length - 1].data;
-      return `Dengan k = ${fmt(a.k, 0)} N/m, satu getaran butuh ${fmt(a.periodUkur, 2)} s. Dengan k = ${fmt(b.k, 0)} N/m, butuh ${fmt(b.periodUkur, 2)} s. Pegas yang lebih keras bergetar lebih cepat.`;
+      return `Dengan ${tex(`k = ${fmt(a.k, 0)}\\,\\text{N/m}`)}, satu getaran memerlukan ${fmt(a.periodUkur, 2)} s. Dengan ${tex(`k = ${fmt(b.k, 0)}\\,\\text{N/m}`)}, memerlukan ${fmt(b.periodUkur, 2)} s. Semakin besar konstanta pegas, semakin cepat getarannya.`;
     }
   }
 ];
