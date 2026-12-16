@@ -168,7 +168,7 @@ function showHome() {
   }
   loginCard.classList.add('hidden');
   modulePicker.classList.remove('hidden');
-  helloText.textContent = `Halo, ${user.name.split(' ')[0]}! 👋`;
+  helloText.textContent = `Selamat datang, ${user.name.split(' ')[0]}`;
 
   const mine = loadJSON(SESSIONS_KEY, []).filter((s) => s.nama === user.name && s.kelas === user.kelas);
   moduleCards.innerHTML = LESSONS.map((l, i) => {
@@ -454,7 +454,7 @@ function renderQuiz(phase) {
   } else {
     const diff = st.score - (session.pre.score ?? 0);
     footer = `<div class="quiz-result">Kamu menjawab benar <b>${st.score} dari ${lesson.quiz.length}</b> soal${
-      diff > 0 ? `, naik ${diff} soal dari kuis awal. Mantap! 🎉` : '.'
+      diff > 0 ? `, meningkat ${diff} soal dari kuis awal.` : '.'
     } Baca penjelasan di setiap soal, lalu tekan <b>Lihat Hasil Belajarku</b>.</div>`;
   }
 

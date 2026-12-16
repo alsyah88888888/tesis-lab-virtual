@@ -6,7 +6,7 @@
     <title>Lab Virtual Fisika: Gaya &amp; Hukum Newton</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
@@ -24,31 +24,75 @@
     <!-- ================= BERANDA ================= -->
     <section id="screen-home" class="screen">
       <div class="home-wrap">
-        <header class="home-head">
-          <i class="ph ph-atom"></i>
-          <div>
-            <h1>Lab Virtual Gaya</h1>
-            <p>Belajar fisika dengan tanganmu sendiri, tanpa menyentuh layar.</p>
+        <header class="home-topbar">
+          <div class="brand-mark">
+            <span class="brand-emblem" aria-hidden="true">F</span>
+            <div>
+              <div class="brand-name">Lab Virtual Fisika</div>
+              <div class="brand-sub">Mekanika &amp; Hukum Newton · SMA Fase F</div>
+            </div>
           </div>
+          <div class="home-meta">Kurikulum Merdeka · Tanpa Sensor Khusus</div>
         </header>
 
-        <div id="login-card" class="card login-card">
-          <h2>Kenalan dulu, yuk!</h2>
-          <label>Nama lengkap
-            <input type="text" id="input-name" placeholder="Contoh: Rina Siregar" autocomplete="off" />
-          </label>
-          <label>Kelas
-            <input type="text" id="input-class" placeholder="Contoh: X IPA 2" autocomplete="off" />
-          </label>
-          <button id="btn-login" class="btn-primary">Masuk</button>
+        <div id="login-card" class="home-grid">
+          <div class="home-intro">
+            <span class="kicker">Praktikum Berbasis Kamera</span>
+            <h1>Eksperimen Gaya &amp; Hukum Newton secara langsung di layar.</h1>
+            <p class="lead">
+              Amati vektor gaya, ubah parameter fisis, dan bandingkan hasil pengukuran simulasi
+              dengan perhitungan teori menggunakan gerakan tangan di depan webcam standar.
+            </p>
+            <div class="topic-strip">
+              <div class="topic-item">
+                <span class="topic-code">01</span>
+                <div>
+                  <strong>Gaya Gesek Kinetis</strong>
+                  <span>f<sub>k</sub> = &mu; &middot; N &nbsp;&middot;&nbsp; d = v<sub>0</sub>&sup2; / 2&mu;g</span>
+                </div>
+              </div>
+              <div class="topic-item">
+                <span class="topic-code">02</span>
+                <div>
+                  <strong>Gaya Tegangan Tali</strong>
+                  <span>T = m&middot;g&middot;cos&theta; + m&middot;v&sup2;/L</span>
+                </div>
+              </div>
+              <div class="topic-item">
+                <span class="topic-code">03</span>
+                <div>
+                  <strong>Gaya Pegas (Hooke)</strong>
+                  <span>F = &minus;k &middot; &Delta;x &nbsp;&middot;&nbsp; T = 2&pi;&radic;(m/k)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card login-card">
+            <div class="card-head">
+              <h2>Identitas Praktikan</h2>
+              <p>Masukkan nama dan kelas untuk mencatat hasil percobaan pada perangkat ini.</p>
+            </div>
+            <label>Nama lengkap
+              <input type="text" id="input-name" placeholder="Contoh: Rina Siregar" autocomplete="off" />
+            </label>
+            <label>Kelas
+              <input type="text" id="input-class" placeholder="Contoh: XI IPA 2" autocomplete="off" />
+            </label>
+            <button id="btn-login" class="btn-primary">Mulai Praktikum</button>
+            <p class="form-note">Data percobaan disimpan secara lokal di peramban. Rekaman kamera tidak dikirim ke server.</p>
+          </div>
         </div>
 
         <div id="module-picker" class="hidden">
           <div class="hello-row">
-            <h2 id="hello-text">Halo!</h2>
-            <button id="btn-logout" class="btn-ghost">Bukan kamu? Ganti</button>
+            <div>
+              <span class="kicker">Daftar Modul Praktikum</span>
+              <h2 id="hello-text">Halo!</h2>
+            </div>
+            <button id="btn-logout" class="btn-ghost">Ganti Praktikan</button>
           </div>
-          <p class="muted">Pilih materi yang ingin kamu pelajari. Setiap materi punya 7 langkah, dari kenalan sampai selesai.</p>
+          <p class="muted">Pilih salah satu modul di bawah ini. Setiap modul terdiri dari 7 tahap: pengenalan konsep, latihan gestur, rumus, contoh, kuis awal, praktik mandiri, dan evaluasi akhir.</p>
           <div id="module-cards" class="module-cards"></div>
         </div>
       </div>
