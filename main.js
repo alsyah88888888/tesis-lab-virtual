@@ -260,6 +260,7 @@ function enterStep() {
     if (session.finishPhase === 'summary') renderSummary();
     else renderQuiz('post');
   } else if (step === 'carapakai') {
+    arContainer.classList.remove('demo-backdrop');
     labSim.resize();
     labSim.setModule(lessonIdx);
     checklist = { hand: false, pinch: false, grab: false, fist: false };
@@ -268,10 +269,12 @@ function enterStep() {
     renderGesturePractice();
   } else if (step === 'contoh') {
     labSim.resize();
+    arContainer.classList.add('demo-backdrop');
     canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
     renderDemoPanel();
     runDemo();
   } else if (step === 'praktik') {
+    arContainer.classList.remove('demo-backdrop');
     labSim.resize();
     labSim.setModule(lessonIdx);
     labSim.trialNo[lessonIdx] = 0;
@@ -642,6 +645,7 @@ function renderDemoPanel() {
   const lesson = LESSONS[lessonIdx];
   const r = demo.result;
   cameraPanel.innerHTML = `
+    <div class="demo-badge">Mode Demonstrasi Otomatis (bukan kamera)</div>
     <h3><i class="ph ph-play-circle"></i> Contoh: begini cara melakukannya</h3>
     <ol class="demo-steps">
       ${lesson.demo.steps
@@ -675,6 +679,7 @@ async function runDemo() {
   demo.phase = 0;
   demo.result = null;
   inputMode = 'demo';
+  labSim.trialNo[lessonIdx] = 0;
   Object.assign(labSim.params, DEFAULT_PARAMS);
   const cv = calcValues[lessonIdx] || {};
   if (cv.m != null) labSim.params.m = cv.m;
