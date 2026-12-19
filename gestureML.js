@@ -135,9 +135,9 @@ export function generateBaselineDataset() {
   ];
 
   for (const pose of validPoses) {
-    for (let i = 0; i < 24; i++) {
-      const base = buildSyntheticLandmarks(pose.states, pose.pinch, 0.015);
-      const angle = (Math.random() - 0.5) * 0.7; // rotasi ±20 derajat
+    for (let i = 0; i < 28; i++) {
+      const base = buildSyntheticLandmarks(pose.states, pose.pinch, 0.02);
+      const angle = (Math.random() - 0.5) * 1.4; // rotasi ±40 derajat agar tahan tangan miring
       const mirror = i % 2 === 1; // variasi tangan kiri & kanan
       const lm = rotateLandmarks(base, angle, mirror);
       samples.push({

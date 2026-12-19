@@ -21,10 +21,12 @@ const DEFAULT_PARAMS = { mu: 0.3, m: 5, k: 20 };
 
 // Deteksi cubitan: jarak ibu jari–telunjuk dibagi ukuran tangan,
 // dengan histeresis supaya cubitan tidak "lepas sendiri" karena getaran.
-const PINCH_ON_RATIO = 0.33;
-const PINCH_OFF_RATIO = 0.5;
-const PINCH_SMOOTHING = 0.55;
-const FIST_FRAMES_REQUIRED = 30;
+const PINCH_ON_RATIO = 0.36;
+const PINCH_OFF_RATIO = 0.52;
+const PINCH_SMOOTHING = 0.6;
+const FIST_FRAMES_REQUIRED = 20;
+const HAND_LOSS_GRACE_FRAMES = 6; // Tahan ~200 ms saat tangan kabur sesaat akibat gerak cepat
+const ML_REJECT_GRACE_FRAMES = 4; // Cegah kedipan penolakan ML 1-frame saat tangan miring
 
 // Syarat percobaan dianggap memenuhi misi
 const GOAL = { minLaunchSpeed: 0.5, minPendulumDeg: 15, minSpringDx: 0.3 };
@@ -58,6 +60,11 @@ let smoothPinch = null;
 let lastPinchY = 0;
 let fistFrames = 0;
 let handFrames = 0;
+let missedHandFrames = 0;
+let mlRejectFrames = 0;
+let mlFrameCounter = 0;
+let isSendingFrame = false;
+let lastReadoutHTML = '';
 let lastLogTime = 0;
 let lastFrameTime = Date.now();
 let fpsArray = [];
@@ -1095,12 +1102,14 @@ function renderDataPanel(full) {
     .map(([k, v]) => `<div class="phys-row"><span>${k}</span><strong>${v}</strong></div>`)
     .join('');
   if (full) {
+    lastReadoutHTML = rows;
     dataPanel.innerHTML = `
       <h3><i class="ph ph-chart-line-up"></i> Data saat ini</h3>
       <div id="readout">${rows}</div>
       <h3 class="table-title">Hasil percobaanmu</h3>
       <div id="trial-table">${trialTable(session.trials, 4)}</div>`;
-  } else {
+  } else if (rows !== lastReadoutHTML) {
+    lastReadoutHTML = rows;
     const el = $('readout');
     if (el) el.innerHTML = rows;
   }
@@ -1205,16 +1214,28 @@ async function ensureCamera() {
   refreshCameraPanels();
   try {
     hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
-    hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.6 });
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
     hands.onResults(onResults);
     canvasElement.width = window.innerWidth;
     canvasElement.height = window.innerHeight;
     camera = new Camera(videoElement, {
       onFrame: async () => {
-        await hands.send({ image: videoElement });
+        // Hemat CPU/GPU: lewati inferensi MediaPipe saat di halaman bacaan/demo & cegah antrean frame menumpuk
+        if (inputMode !== 'practice' || isSendingFrame || videoElement.readyState < 2) return;
+        isSendingFrame = true;
+        try {
+          await hands.send({ image: videoElement });
+        } finally {
+          isSendingFrame = false;
+        }
       },
-      width: 1280,
-      height: 720
+      width: 640,
+      height: 480
     });
     await camera.start();
     cameraState = 'on';
@@ -1279,29 +1300,38 @@ function onResults(results) {
   const hasHand = results.multiHandLandmarks && results.multiHandLandmarks.length > 0;
 
   if (!hasHand) {
+    missedHandFrames++;
+    // Grace buffer: jangan langsung melepas benda jika tangan hanya hilang 1-5 frame akibat gerak cepat
+    if (missedHandFrames < HAND_LOSS_GRACE_FRAMES) return;
     latestLandmarks = null;
     handFrames = 0;
     fistFrames = 0;
+    mlRejectFrames = 0;
     if (isPinching) endPinch();
     smoothPinch = null;
     if (inputMode === 'practice') labSim.setHand(null);
-    setIntent('Tangan belum terlihat', '#F59E0B');
+    setIntent('Tangan belum terlihat — dekatkan ke kamera', '#F59E0B');
     setText('ml-class', 'Mencari Tangan...', '#F59E0B');
     setText('ml-confidence', '0%');
     return;
   }
 
+  missedHandFrames = 0;
   const landmarks = results.multiHandLandmarks[0];
   latestLandmarks = landmarks;
   drawHand(landmarks);
 
-  latestMLResult = gestureML.predict(landmarks);
-  updateResearcherML();
+  // Jalankan inferensi TF.js setiap 2 frame (~15 Hz) untuk mengurangi beban GPU tanpa menurunkan responsivitas
+  mlFrameCounter++;
+  if (mlFrameCounter % 2 === 1 || !latestMLResult.confidence) {
+    latestMLResult = gestureML.predict(landmarks);
+    updateResearcherML();
+  }
 
   if (inputMode !== 'practice') return;
 
   handFrames++;
-  if (handFrames > 10) markChecklist('hand');
+  if (handFrames > 8) markChecklist('hand');
 
   // Jumlah jari terangkat (untuk deteksi kepalan)
   let count = 0;
@@ -1311,12 +1341,14 @@ function onResults(results) {
   if (landmarks[20].y < landmarks[18].y) count++;
 
   const mlValid = !gestureML.isReady || latestMLResult.label === 'tepat';
+  if (mlValid) mlRejectFrames = 0;
+  else mlRejectFrames++;
 
-  if (!mlValid && !isPinching) {
-    // Model ML hanya menyaring awal interaksi; cubitan yang sedang berjalan tidak diputus.
+  if (!mlValid && mlRejectFrames >= ML_REJECT_GRACE_FRAMES && !isPinching) {
+    // Model ML hanya menyaring setelah penolakan konsisten; cubitan yang sedang berjalan tidak diputus.
     fistFrames = 0;
     labSim.setHand(null);
-    setIntent(latestMLResult.rejectedByThreshold ? 'Gerakan kurang jelas, coba lagi' : 'Gerakan belum dikenali', '#F59E0B');
+    setIntent(latestMLResult.rejectedByThreshold ? 'Arahkan telapak lebih jelas ke kamera' : 'Gerakan belum dikenali', '#F59E0B');
   } else if (count === 0 && !isPinching) {
     labSim.setHand(null);
     handleFist();
