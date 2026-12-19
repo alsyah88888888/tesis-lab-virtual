@@ -27,6 +27,52 @@ const PINCH_SMOOTHING = 0.6;
 const FIST_FRAMES_REQUIRED = 20;
 const HAND_LOSS_GRACE_FRAMES = 6; // Tahan ~200 ms saat tangan kabur sesaat akibat gerak cepat
 const ML_REJECT_GRACE_FRAMES = 4; // Cegah kedipan penolakan ML 1-frame saat tangan miring
+const PARAM_STEP_PX = 24; // Deadzone gerak vertikal per 1 langkah agar tidak meleset saat jari dibuka
+
+const PARAM_CONFIG = {
+  0: {
+    key: 'mu',
+    label: 'Koef. gesek (μ)',
+    min: 0.05,
+    max: 1.0,
+    step: 0.05,
+    format: (v) => v.toFixed(2),
+    presets: [
+      ['Es', 0.1],
+      ['Kayu', 0.3],
+      ['Beton', 0.5],
+      ['Karet', 0.8]
+    ]
+  },
+  1: {
+    key: 'm',
+    label: 'Massa (m)',
+    min: 1,
+    max: 50,
+    step: 1,
+    format: (v) => `${v.toFixed(0)} kg`,
+    presets: [
+      ['2 kg', 2],
+      ['5 kg', 5],
+      ['10 kg', 10],
+      ['20 kg', 20]
+    ]
+  },
+  2: {
+    key: 'k',
+    label: 'Konstanta (k)',
+    min: 5,
+    max: 100,
+    step: 5,
+    format: (v) => `${v.toFixed(0)} N/m`,
+    presets: [
+      ['10', 10],
+      ['20', 20],
+      ['40', 40],
+      ['80', 80]
+    ]
+  }
+};
 
 // Syarat percobaan dianggap memenuhi misi
 const GOAL = { minLaunchSpeed: 0.5, minPendulumDeg: 15, minSpringDx: 0.3 };
@@ -56,6 +102,7 @@ let isPinching = false;
 let isDraggingBlock = false;
 let isAdjustingParam = false;
 let paramChangedDuringPinch = false;
+let paramLocked = false;
 let smoothPinch = null;
 let lastPinchY = 0;
 let fistFrames = 0;
@@ -423,6 +470,7 @@ function enterStep() {
     labSim.trialNo[lessonIdx] = 0;
     session.trials = [];
     missions = { done: [false, false, false], firstParam: null };
+    paramLocked = false;
     inputMode = 'practice';
     ensureCamera();
     renderPracticePanel();
@@ -493,6 +541,25 @@ function setupLessonNav() {
       checklist = { hand: true, pinch: true, grab: true, fist: true };
       renderGesturePractice();
       updateNav();
+    }
+  });
+  dataPanel.addEventListener('click', (e) => {
+    const lockBtn = e.target.closest('#btn-param-lock');
+    if (lockBtn) {
+      paramLocked = !paramLocked;
+      updateParamControlUI();
+      showHint(paramLocked ? 'Nilai parameter dikunci (Stop). Gerakan cubit di ruang kosong tidak akan mengubah nilai.' : 'Kunci dibuka. Nilai parameter dapat diubah kembali.', 2800);
+      return;
+    }
+    const stepBtn = e.target.closest('[data-param-delta]');
+    if (stepBtn) {
+      const cfg = PARAM_CONFIG[lessonIdx];
+      applySnappedParam(labSim.params[cfg.key] + Number(stepBtn.dataset.paramDelta) * cfg.step, true);
+      return;
+    }
+    const presetBtn = e.target.closest('[data-param-preset]');
+    if (presetBtn) {
+      applySnappedParam(Number(presetBtn.dataset.paramPreset), true);
     }
   });
 }
@@ -1103,16 +1170,78 @@ function renderDataPanel(full) {
     .join('');
   if (full) {
     lastReadoutHTML = rows;
+    const cfg = PARAM_CONFIG[lessonIdx];
     dataPanel.innerHTML = `
       <h3><i class="ph ph-chart-line-up"></i> Data saat ini</h3>
       <div id="readout">${rows}</div>
+      <div class="param-ctrl" id="param-ctrl">
+        <div class="param-ctrl-head">
+          <span>${cfg.label}</span>
+          <strong id="param-ctrl-val">${cfg.format(labSim.params[cfg.key])}</strong>
+        </div>
+        <div class="param-bar"><div id="param-bar-fill"></div></div>
+        <div class="param-bounds"><span>${cfg.format(cfg.min)}</span><span>${cfg.format(cfg.max)}</span></div>
+        <div class="param-btn-row">
+          <button type="button" class="btn-param" data-param-delta="-1" title="Kurangi">−</button>
+          <button type="button" class="btn-param" data-param-delta="1" title="Tambah">+</button>
+          <button type="button" class="btn-param btn-lock" id="btn-param-lock" title="Kunci nilai agar tidak berubah saat tangan bergerak">
+            <i class="ph ph-lock-simple-open"></i> <span>Stop / Kunci</span>
+          </button>
+        </div>
+        <div class="param-presets">
+          ${cfg.presets
+            .map(([lbl, val]) => `<button type="button" class="btn-preset" data-param-preset="${val}">${lbl} <b>${cfg.key === 'mu' ? val.toFixed(2) : val}</b></button>`)
+            .join('')}
+        </div>
+      </div>
       <h3 class="table-title">Hasil percobaanmu</h3>
       <div id="trial-table">${trialTable(session.trials, 4)}</div>`;
+    updateParamControlUI();
   } else if (rows !== lastReadoutHTML) {
     lastReadoutHTML = rows;
     const el = $('readout');
     if (el) el.innerHTML = rows;
+    updateParamControlUI();
   }
+}
+
+function applySnappedParam(rawVal, fromButton = false) {
+  const cfg = PARAM_CONFIG[lessonIdx];
+  const snapped = Math.round(clamp(rawVal, cfg.min, cfg.max) / cfg.step) * cfg.step;
+  const clean = Number(snapped.toFixed(4));
+  const changed = Math.abs(clean - labSim.params[cfg.key]) > 1e-6;
+  labSim.setParam(cfg.key, clean);
+  updateParamControlUI();
+  if (changed && fromButton && missions && STEPS[stepIdx]?.id === 'praktik' && !missions.done[1]) {
+    missions.done[1] = true;
+    showHint(`Nilai ${LESSONS[lessonIdx].practice.param.name} diubah ke ${cfg.format(clean)}. Sekarang luncurkan/ayunkan lagi!`, 3500);
+    renderPracticePanel();
+    updateNav();
+  }
+  return changed;
+}
+
+function updateParamControlUI() {
+  const cfg = PARAM_CONFIG[lessonIdx];
+  if (!cfg) return;
+  const val = labSim.params[cfg.key];
+  const valEl = $('param-ctrl-val');
+  if (valEl) valEl.textContent = cfg.format(val);
+  const fillEl = $('param-bar-fill');
+  if (fillEl) {
+    const pct = clamp(((val - cfg.min) / (cfg.max - cfg.min)) * 100, 0, 100);
+    fillEl.style.width = `${pct}%`;
+  }
+  const lockBtn = $('btn-param-lock');
+  if (lockBtn) {
+    lockBtn.classList.toggle('locked', paramLocked);
+    lockBtn.innerHTML = paramLocked
+      ? '<i class="ph ph-lock-simple"></i> <span>Terkunci</span>'
+      : '<i class="ph ph-lock-simple-open"></i> <span>Stop / Kunci</span>';
+  }
+  dataPanel.querySelectorAll('.btn-preset').forEach((b) => {
+    b.classList.toggle('active', Math.abs(Number(b.dataset.paramPreset) - val) < 1e-4);
+  });
 }
 
 function trialTable(trials, limit) {
@@ -1443,19 +1572,23 @@ function continuePinch(x, y, tMs) {
     return;
   }
 
-  const deltaY = lastPinchY - y;
-  const p = labSim.params;
-  if (Math.abs(deltaY) > 3) {
-    const step = deltaY * 0.01;
-    if (lessonIdx === 0) labSim.setParam('mu', clamp(p.mu + step * 0.5, 0.05, 1.0));
-    else if (lessonIdx === 1) labSim.setParam('m', clamp(p.m + step * 2, 1, 50));
-    else labSim.setParam('k', clamp(p.k + step * 5, 5, 100));
-    paramChangedDuringPinch = true;
-    lastPinchY = y;
+  if (paramLocked) {
+    setIntent('Nilai dikunci (Stop) — cubit benda untuk praktik', '#6EE7B7');
+    return;
   }
-  const label =
-    lessonIdx === 0 ? `μ = ${p.mu.toFixed(2)}` : lessonIdx === 1 ? `m = ${p.m.toFixed(1)} kg` : `k = ${p.k.toFixed(1)} N/m`;
-  setIntent(`Ubah nilai ↕ ${label}`, '#A78BFA');
+
+  const deltaY = lastPinchY - y;
+  const cfg = PARAM_CONFIG[lessonIdx];
+  // Deadzone + snapping per kelipatan rapi (mis. μ ±0,05 tiap 24 px) agar tidak meleset saat jari dibuka
+  if (Math.abs(deltaY) >= PARAM_STEP_PX) {
+    const steps = Math.trunc(deltaY / PARAM_STEP_PX);
+    if (applySnappedParam(labSim.params[cfg.key] + steps * cfg.step, false)) {
+      paramChangedDuringPinch = true;
+    }
+    lastPinchY -= steps * PARAM_STEP_PX;
+  }
+  const cur = labSim.params[cfg.key];
+  setIntent(`Ubah ${cfg.label} ↕ ${cfg.format(cur)} (${cfg.format(cfg.min)}–${cfg.format(cfg.max)})`, '#A78BFA');
 }
 
 function endPinch(silent = false) {

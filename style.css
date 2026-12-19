@@ -1084,6 +1084,103 @@ body.touchless-mode {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .data-panel .phys-row strong { color: #6EE7B7; font-family: var(--font-mono); }
+
+/* Kontrol Parameter + Stop/Kunci + Preset di Panel Praktik */
+.param-ctrl {
+  margin: 12px 0 6px;
+  padding: 11px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+}
+.param-ctrl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--hud-muted);
+  margin-bottom: 6px;
+}
+.param-ctrl-head strong {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: #FDE68A;
+}
+.param-bar {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.param-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #38BDF8, #34D399);
+  border-radius: 999px;
+  transition: width 0.12s ease;
+}
+.param-bounds {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #9CA3AF;
+  margin: 3px 0 8px;
+}
+.param-btn-row {
+  display: grid;
+  grid-template-columns: 38px 38px 1fr;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.btn-param {
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #F9FAFB;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn-param:hover { background: rgba(255, 255, 255, 0.16); }
+.btn-param.btn-lock.locked {
+  background: rgba(15, 118, 110, 0.45);
+  border-color: #34D399;
+  color: #A7F3D0;
+}
+.param-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.btn-preset {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.24);
+  color: #D1D5DB;
+  border-radius: 7px;
+  padding: 5px 4px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn-preset b { font-family: var(--font-mono); color: #F9FAFB; font-size: 0.72rem; }
+.btn-preset:hover { background: rgba(255, 255, 255, 0.12); }
+.btn-preset.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38BDF8;
+  color: #FFFFFF;
+}
 .data-panel .obs-table, .camera-panel .obs-table { font-size: 0.78rem; }
 .data-panel .obs-table th, .camera-panel .obs-table th {
   color: #9CA3AF;
