@@ -114,10 +114,15 @@ export class LabSimulation {
     }
   }
 
+  isTrialRunning() {
+    return !!this.trial;
+  }
+
   setParam(name, value) {
+    // Jangan izinkan perubahan parameter (massa, μ, k) saat percobaan sedang berlangsung
+    if (this.trial) return false;
     this.params[name] = value;
-    // Parameter berubah di tengah percobaan → percobaan itu tidak valid lagi
-    this.trial = null;
+    return true;
   }
 
   setHand(x, y, pinching) {

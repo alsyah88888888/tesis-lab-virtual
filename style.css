@@ -1149,6 +1149,7 @@ body.touchless-mode {
   transition: background 0.12s, border-color 0.12s;
 }
 .btn-param:hover { background: rgba(255, 255, 255, 0.16); }
+.btn-param:disabled, .btn-preset:disabled { opacity: 0.42; cursor: not-allowed; }
 .btn-param.btn-lock.locked {
   background: rgba(15, 118, 110, 0.45);
   border-color: #34D399;

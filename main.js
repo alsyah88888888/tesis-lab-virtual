@@ -1206,11 +1206,17 @@ function renderDataPanel(full) {
 }
 
 function applySnappedParam(rawVal, fromButton = false) {
+  if (labSim.isTrialRunning()) {
+    if (fromButton) {
+      showHint('Parameter terkunci selama uji coba berlangsung. Tunggu 1 ayunan/percobaan selesai atau kepalkan tangan untuk reset.', 3000);
+    }
+    return false;
+  }
   const cfg = PARAM_CONFIG[lessonIdx];
   const snapped = Math.round(clamp(rawVal, cfg.min, cfg.max) / cfg.step) * cfg.step;
   const clean = Number(snapped.toFixed(4));
   const changed = Math.abs(clean - labSim.params[cfg.key]) > 1e-6;
-  labSim.setParam(cfg.key, clean);
+  if (!labSim.setParam(cfg.key, clean)) return false;
   updateParamControlUI();
   if (changed && fromButton && missions && STEPS[stepIdx]?.id === 'praktik' && !missions.done[1]) {
     missions.done[1] = true;
@@ -1225,8 +1231,9 @@ function updateParamControlUI() {
   const cfg = PARAM_CONFIG[lessonIdx];
   if (!cfg) return;
   const val = labSim.params[cfg.key];
+  const running = labSim.isTrialRunning();
   const valEl = $('param-ctrl-val');
-  if (valEl) valEl.textContent = cfg.format(val);
+  if (valEl) valEl.textContent = running ? `${cfg.format(val)} (uji aktif)` : cfg.format(val);
   const fillEl = $('param-bar-fill');
   if (fillEl) {
     const pct = clamp(((val - cfg.min) / (cfg.max - cfg.min)) * 100, 0, 100);
@@ -1234,11 +1241,17 @@ function updateParamControlUI() {
   }
   const lockBtn = $('btn-param-lock');
   if (lockBtn) {
-    lockBtn.classList.toggle('locked', paramLocked);
-    lockBtn.innerHTML = paramLocked
-      ? '<i class="ph ph-lock-simple"></i> <span>Terkunci</span>'
-      : '<i class="ph ph-lock-simple-open"></i> <span>Stop / Kunci</span>';
+    lockBtn.classList.toggle('locked', paramLocked || running);
+    lockBtn.disabled = running;
+    lockBtn.innerHTML = running
+      ? '<i class="ph ph-lock-simple"></i> <span>Uji Aktif</span>'
+      : paramLocked
+        ? '<i class="ph ph-lock-simple"></i> <span>Terkunci</span>'
+        : '<i class="ph ph-lock-simple-open"></i> <span>Stop / Kunci</span>';
   }
+  dataPanel.querySelectorAll('[data-param-delta], .btn-preset').forEach((b) => {
+    b.disabled = running;
+  });
   dataPanel.querySelectorAll('.btn-preset').forEach((b) => {
     b.classList.toggle('active', Math.abs(Number(b.dataset.paramPreset) - val) < 1e-4);
   });
@@ -1309,6 +1322,7 @@ function onTrialComplete(trial) {
   }
   const el = $('trial-table');
   if (el) el.innerHTML = trialTable(session.trials, 4);
+  updateParamControlUI();
   renderPracticePanel();
   updateNav();
 }
@@ -1572,6 +1586,10 @@ function continuePinch(x, y, tMs) {
     return;
   }
 
+  if (labSim.isTrialRunning()) {
+    setIntent('Uji coba sedang berlangsung — parameter terkunci otomatis', '#F59E0B');
+    return;
+  }
   if (paramLocked) {
     setIntent('Nilai dikunci (Stop) — cubit benda untuk praktik', '#6EE7B7');
     return;
